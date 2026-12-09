@@ -605,7 +605,7 @@
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      padding: 6px 10px;
+      padding: 7px 11px;
       border-radius: 10px;
       background: var(--surface-2);
       border: 1px solid var(--border);
@@ -628,7 +628,7 @@
     }
 
     .loop-label {
-      font-size: 11px;
+      font-size: 11.5px;
       font-weight: 700;
       color: var(--muted);
     }
@@ -638,7 +638,7 @@
     .loop-banner.full .loop-label { color: var(--sky); }
 
     .loop-count {
-      font-size: 13.5px;
+      font-size: 14.5px;
       font-weight: 800;
       color: var(--text);
       font-variant-numeric: tabular-nums;
@@ -721,8 +721,8 @@
       background: var(--surface);
       border-top: 1px solid var(--border);
       display: grid;
-      grid-template-columns: 44px 1fr 106px 56px;
-      gap: 7px;
+      grid-template-columns: 42px 1fr 128px 50px;
+      gap: 6px;
       flex-shrink: 0;
     }
 
@@ -731,17 +731,18 @@
       border: 1px solid var(--border);
       background: var(--surface-2);
       color: var(--text);
-      font-size: 11.5px;
+      font-size: 11px;
       font-weight: 700;
       cursor: pointer;
       white-space: nowrap;
+      padding: 0 4px;
     }
 
     .dock-play {
       background: var(--accent);
       border-color: var(--accent);
       color: #fff;
-      font-size: 13.5px;
+      font-size: 13px;
     }
 
     .dock-mode.hot {
@@ -1127,7 +1128,7 @@
           </div>
         </div>
 
-        <!-- CARTÃO ÚNICO DE FOCO (SEM BARRA 1–7, BOTÕES MAIS ALTOS) -->
+        <!-- CARTÃO ÚNICO DE FOCO -->
         <div class="focus-card" id="focusCard">
           <div id="segBar" class="seg-bar"></div>
           <div class="card-meta">
@@ -1169,7 +1170,7 @@
             <span id="audioHint">Áudio pronto</span>
           </div>
           <div id="loopBanner" class="loop-banner">
-            <span id="loopLabel" class="loop-label">🔁 Looping da Frase (5x+2x)</span>
+            <span id="loopLabel" class="loop-label">🔁 Looping da Frase</span>
             <span id="loopCount" class="loop-count">Pronto</span>
           </div>
           <div id="mapGrid" class="map-grid"></div>
@@ -1185,7 +1186,7 @@
       <div class="dock">
         <button class="dock-btn" onclick="restartPhrase()">⏮</button>
         <button id="btnPlay" class="dock-btn dock-play" onclick="togglePlay()">▶ Play</button>
-        <button id="btnMode" class="dock-btn dock-mode hot" onclick="togglePlayMode()">🔥 5x+2x</button>
+        <button id="btnMode" class="dock-btn dock-mode hot" onclick="togglePlayMode()">🔁 Looping Frase</button>
         <button id="btnSpeed" class="dock-btn" onclick="cycleSpeed()">1.0x</button>
       </div>
     </div>
@@ -1322,14 +1323,14 @@
       srsOnly: false,
       doneSet: new Set(),
       cyclesCount: 0,
-      playMode: '5x2x',
+      playMode: 'phrase', // 'phrase' = Looping Frase | 'dialogue' = Looping Diálogo
       speeds: [1.0, 0.85, 0.75, 1.15],
       speedIdx: 0,
       isPlaying: false,
       fullPlaying: false,
       fullStartFromZero: true,
       fullLoopCount: 0,
-      repStep: 0,
+      phraseLoopCount: 0,
       inPauseGap: false,
       totalSeconds: 0,
       sessionStartTime: '',
@@ -1454,6 +1455,7 @@
       STATE.phraseIdx = 0;
       STATE.fullStartFromZero = true;
       STATE.fullLoopCount = 0;
+      STATE.phraseLoopCount = 0;
       STATE.doneSet = new Set();
       STATE.tutorHistory = [];
       STATE.tutorRemaining = 420;
@@ -1595,7 +1597,7 @@
       return '';
     }
 
-    /* ===== CONTADOR VISUAL DE LOOPING (1ª vez, 2ª vez, 3ª vez...) ===== */
+    /* ===== CONTADOR VISUAL DE LOOPING (1ª vez, 2ª vez, 3ª vez, 4ª vez...) ===== */
     function renderLoopBanner() {
       const banner = document.getElementById('loopBanner');
       const label = document.getElementById('loopLabel');
@@ -1604,7 +1606,7 @@
 
       banner.className = 'loop-banner';
 
-      if (STATE.playMode === '1x') {
+      if (STATE.playMode === 'dialogue') {
         label.textContent = '🔁 Looping do Diálogo';
         if (STATE.isPlaying && STATE.fullPlaying) {
           banner.classList.add('full');
@@ -1614,23 +1616,19 @@
         }
       } else {
         if (STATE.isPlaying) {
-          const vez = Math.min(7, STATE.repStep + 1);
+          const vez = Math.max(1, STATE.phraseLoopCount);
           if (STATE.inPauseGap) {
             banner.classList.add('pausing');
-            label.textContent = '⏸️ Pausa para repetir';
-            count.textContent = Math.min(7, STATE.repStep) + 'ª vez';
-          } else if (vez >= 6) {
-            banner.classList.add('pausing');
-            label.textContent = '🗣️ Frase + Pausa (2x)';
+            label.textContent = '⏸️ Intervalo • Looping da Frase';
             count.textContent = vez + 'ª vez';
           } else {
             banner.classList.add('active');
-            label.textContent = '🔁 Looping da Frase (5x+2x)';
+            label.textContent = '🔁 Looping da Frase';
             count.textContent = vez + 'ª vez';
           }
         } else {
-          label.textContent = '🔁 Looping da Frase (5x+2x)';
-          count.textContent = 'Pronto';
+          label.textContent = '🔁 Looping da Frase';
+          count.textContent = STATE.phraseLoopCount > 0 ? ('Último: ' + STATE.phraseLoopCount + 'ª vez') : 'Pronto';
         }
       }
     }
@@ -1761,7 +1759,7 @@
       });
     }
 
-    /* ===== MOTOR DE ÁUDIO SEM DISTORÇÃO (5x+2x OU DIÁLOGO EM LOOPING CONTÍNUO) ===== */
+    /* ===== MOTOR DE ÁUDIO SEM DISTORÇÃO (LOOPING FRASE OU LOOPING DIÁLOGO CONTÍNUO) ===== */
     function togglePlay() {
       if (STATE.isPlaying) {
         stopAudio();
@@ -1776,15 +1774,15 @@
       }
       startSessionRec(false);
       STATE.isPlaying = true;
-      STATE.repStep = 0;
       STATE.inPauseGap = false;
       document.getElementById('btnPlay').textContent = '⏸ Pausar';
-      if (STATE.playMode === '1x') {
+      if (STATE.playMode === 'dialogue') {
         STATE.fullLoopCount = 1;
         playFullDialogue(true);
       } else {
+        STATE.phraseLoopCount = 1;
         if (!document.getElementById('deText')) renderAll();
-        playCurrentStep();
+        playPhraseLoopStep();
       }
     }
 
@@ -1824,19 +1822,11 @@
       monitorPlayback(token);
     }
 
-    function playCurrentStep() {
+    function playPhraseLoopStep() {
       if (!STATE.isPlaying) return;
       const p = currentPhrase();
       const el = STATE.satAudioEl;
       if (!p || !STATE.audioReady || !el) return stopAudio();
-
-      if (STATE.repStep >= 7) {
-        STATE.doneSet.add(p.row);
-        STATE.cyclesCount++;
-        stopAudio();
-        renderAll();
-        return;
-      }
 
       STATE.inPauseGap = false;
       renderLoopBanner();
@@ -1894,31 +1884,43 @@
         cancelAnimationFrame(STATE.rafId);
         if (!STATE.isPlaying || token !== STATE.playToken) return;
 
+        // MODO LOOPING DIÁLOGO (contínuo sem parar)
         if (STATE.fullPlaying) {
           STATE.fullLoopCount++;
           STATE.pauseTimeout = setTimeout(() => {
             if (STATE.isPlaying && token === STATE.playToken) {
               playFullDialogue(false);
             }
-          }, 350);
+          }, 400);
           return;
         }
 
-        const needsPause = STATE.repStep >= 5;
-        STATE.repStep++;
-        if (needsPause) {
-          STATE.inPauseGap = true;
-          renderLoopBanner();
-          const eq = document.getElementById('eqBars');
-          if (eq) eq.className = 'eq-bars pausing';
-          if (fill) {
-            fill.className = 'audio-prog-fill pausing';
-            fill.style.width = '100%';
-          }
-          STATE.pauseTimeout = setTimeout(() => playCurrentStep(), 2000);
-        } else {
-          STATE.pauseTimeout = setTimeout(() => playCurrentStep(), 120);
+        // MODO LOOPING FRASE (contínuo sem parar na 7ª vez!)
+        const p = currentPhrase();
+        if (STATE.phraseLoopCount === 7 && p) {
+          STATE.doneSet.add(p.row);
+          STATE.cyclesCount++;
+          document.getElementById('pulseDone').textContent = STATE.doneSet.size + '/' + activePhrases().length;
+          document.getElementById('pulseCycles').textContent = STATE.cyclesCount;
+          syncActiveCardText();
         }
+
+        STATE.inPauseGap = true;
+        renderLoopBanner();
+        const eq = document.getElementById('eqBars');
+        if (eq) eq.className = 'eq-bars pausing';
+        if (fill) {
+          fill.className = 'audio-prog-fill pausing';
+          fill.style.width = '100%';
+        }
+
+        // Pausa curta (650ms) nas 5 primeiras e pausa de sombra (1600ms) a partir da 6ª vez
+        const gapMs = STATE.phraseLoopCount >= 5 ? 1600 : 650;
+        STATE.pauseTimeout = setTimeout(() => {
+          if (!STATE.isPlaying || token !== STATE.playToken) return;
+          STATE.phraseLoopCount++;
+          playPhraseLoopStep();
+        }, gapMs);
         return;
       }
 
@@ -1946,23 +1948,27 @@
     function restartPhrase() {
       const wasPlaying = STATE.isPlaying;
       stopAudio();
-      if (STATE.playMode === '1x') {
+      STATE.phraseLoopCount = 0;
+      if (STATE.playMode === 'dialogue') {
         STATE.fullStartFromZero = true;
         STATE.fullLoopCount = 0;
       }
+      renderLoopBanner();
       if (wasPlaying || STATE.audioReady) togglePlay();
     }
 
     function togglePlayMode() {
       stopAudio();
-      STATE.playMode = STATE.playMode === '5x2x' ? '1x' : '5x2x';
+      STATE.playMode = STATE.playMode === 'phrase' ? 'dialogue' : 'phrase';
       const b = document.getElementById('btnMode');
-      if (STATE.playMode === '5x2x') {
-        b.textContent = '🔥 5x+2x';
+      if (STATE.playMode === 'phrase') {
+        b.textContent = '🔁 Looping Frase';
         b.classList.add('hot');
         b.classList.remove('full');
+        STATE.phraseLoopCount = 0;
+        showToast('Modo Looping da Frase: repete a frase selecionada continuamente!');
       } else {
-        b.textContent = '🔁 Diálogo';
+        b.textContent = '🔁 Looping Diálogo';
         b.classList.remove('hot');
         b.classList.add('full');
         STATE.fullStartFromZero = true;
@@ -1971,7 +1977,7 @@
           STATE.srsOnly = false;
           renderAll();
         }
-        showToast('Modo Diálogo em Looping: aperte ▶ Play para ouvir em repetição contínua!');
+        showToast('Modo Looping do Diálogo: toca a lição inteira em repetição contínua!');
       }
       renderLoopBanner();
     }
@@ -1991,6 +1997,7 @@
       const targetIdx = Math.max(0, Math.min(list.length - 1, STATE.phraseIdx + delta));
       const changed = targetIdx !== STATE.phraseIdx;
       STATE.phraseIdx = targetIdx;
+      STATE.phraseLoopCount = 0;
       STATE.fullStartFromZero = false;
       renderAll();
       if (changed && STATE.audioReady) {
@@ -2001,6 +2008,7 @@
     function jumpToPhrase(i) {
       stopAudio();
       STATE.phraseIdx = i;
+      STATE.phraseLoopCount = 0;
       STATE.fullStartFromZero = false;
       renderAll();
       if (STATE.audioReady) {
@@ -2020,6 +2028,7 @@
       stopAudio();
       STATE.doneSet = new Set();
       STATE.phraseIdx = 0;
+      STATE.phraseLoopCount = 0;
       STATE.fullStartFromZero = true;
       STATE.fullLoopCount = 0;
       renderAll();
@@ -2030,6 +2039,7 @@
       stopAudio();
       STATE.srsOnly = !STATE.srsOnly;
       STATE.phraseIdx = 0;
+      STATE.phraseLoopCount = 0;
       renderAll();
     }
 
