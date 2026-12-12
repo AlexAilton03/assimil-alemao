@@ -818,13 +818,13 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 6px;
+      gap: 5px;
       flex-shrink: 0;
     }
 
     .t-back {
       height: 34px;
-      padding: 0 10px;
+      padding: 0 9px;
       border-radius: 9px;
       border: 1px solid var(--border);
       background: var(--surface-2);
@@ -835,15 +835,28 @@
       white-space: nowrap;
     }
 
+    .t-voice.fast {
+      background: var(--amber-soft);
+      border-color: var(--amber);
+      color: var(--amber);
+    }
+
+    .t-voice.neural {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
     .t-clock {
-      padding: 5px 11px;
+      padding: 5px 10px;
       border-radius: 99px;
       background: var(--accent-soft);
       border: 1px solid var(--accent);
       color: var(--accent);
-      font-size: 12.5px;
+      font-size: 12px;
       font-weight: 800;
       font-variant-numeric: tabular-nums;
+      white-space: nowrap;
     }
 
     .t-clock.warn {
@@ -854,7 +867,7 @@
 
     .t-eval-btn {
       height: 34px;
-      padding: 0 10px;
+      padding: 0 9px;
       border-radius: 9px;
       border: none;
       background: var(--green);
@@ -862,6 +875,7 @@
       font-size: 11.5px;
       font-weight: 700;
       cursor: pointer;
+      white-space: nowrap;
     }
 
     .target-strip {
@@ -917,6 +931,12 @@
       align-self: flex-start;
       background: var(--surface);
       border: 1px solid var(--border);
+    }
+
+    .bubble.ai.typing {
+      color: var(--muted);
+      font-style: italic;
+      opacity: 0.88;
     }
 
     .bubble.me {
@@ -1563,7 +1583,7 @@
 
       /* Tutor IA no Tablet */
       .tutor-top { height: 56px; padding: 0 18px; }
-      .t-back, .t-eval-btn { height: 40px; font-size: 13.5px; }
+      .t-back, .t-eval-btn { height: 40px; font-size: 13.5px; padding: 0 12px; }
       .t-clock { font-size: 14.5px; padding: 6px 14px; }
       .target-strip { margin: 12px 18px 0; padding: 12px 16px; }
       .target-tag { font-size: 12px; }
@@ -1630,7 +1650,7 @@
               <div class="tutor-ico">🎙️</div>
               <div style="min-width:0;">
                 <div class="tutor-title">Tutor IA (07:00)</div>
-                <div class="tutor-sub" id="tutorBannerSub">Conversação + SRS</div>
+                <div class="tutor-sub" id="tutorBannerSub">Bate-bola Turbo</div>
               </div>
             </div>
           </div>
@@ -1746,12 +1766,13 @@
       </div>
     </div>
 
-    <!-- ==================== VIEW 2: TUTOR IA ==================== -->
+    <!-- ==================== VIEW 2: TUTOR IA (MODO TURBO) ==================== -->
     <div id="viewTutor" class="view">
       <div class="tutor-top">
-        <button class="t-back" onclick="closeTutorView()">← Saturação</button>
+        <button class="t-back" onclick="closeTutorView()">← Voltar</button>
         <div id="tutorClock" class="t-clock">07:00</div>
         <div style="display:flex;gap:5px;">
+          <button class="t-back t-voice fast" id="btnTutorVoice" onclick="toggleTutorVoiceMode()" title="Alternar voz rápida (instantânea) ou voz neural (Gemini)">⚡ Voz</button>
           <button class="t-eval-btn" onclick="finishTutorSession()">🏁 Avaliar</button>
           <button class="t-back" id="btnTheme2" onclick="toggleTheme()">☀️</button>
         </div>
@@ -1957,6 +1978,7 @@
       tutorHistory: [],
       tutorTargetIdx: 0,
       tutorLoading: false,
+      tutorVoiceMode: 'fast', // 'fast' = voz instantânea do aparelho | 'neural' = voz Gemini
       tutorAudioEl: null,
       tutorAudioUrl: '',
       tutorSourceNode: null,
@@ -2000,6 +2022,17 @@
       if (localStorage.getItem('am_hide_pt_de') === '1') {
         STATE.hidePt = true;
       }
+      const savedVoice = localStorage.getItem('am_tutor_voice_de');
+      if (savedVoice === 'neural' || savedVoice === 'fast') {
+        STATE.tutorVoiceMode = savedVoice;
+      }
+      syncTutorVoiceBtn();
+
+      // Pré-carrega lista de vozes alemãs do dispositivo (para fala instantânea)
+      if ('speechSynthesis' in window) {
+        try { window.speechSynthesis.getVoices(); } catch (e) {}
+      }
+
       syncPtToggleBtn();
       syncRecButton();
       setInterval(tickClocks, 1000);
@@ -3282,7 +3315,33 @@
         .replace(/"/g, '&quot;');
     }
 
-    /* ===== TUTOR IA (7 MINUTOS + TRAVA LEXICAL + TRADUÇÃO SOB DEMANDA + VOZ NEURAL) ===== */
+    /* ===== TUTOR IA — MODO TURBO NÍVEL 2 (VOZ INSTANTÂNEA OU NEURAL + MIC NATIVO) ===== */
+    function toggleTutorVoiceMode() {
+      stopTutorSpeech();
+      STATE.tutorVoiceMode = STATE.tutorVoiceMode === 'fast' ? 'neural' : 'fast';
+      localStorage.setItem('am_tutor_voice_de', STATE.tutorVoiceMode);
+      syncTutorVoiceBtn();
+      showToast(
+        STATE.tutorVoiceMode === 'fast'
+          ? '⚡ Voz Rápida ativada: fala instantânea para bate-bola em tempo real!'
+          : '✨ Voz Neural ativada: áudio Gemini (mais natural, alguns segundos de espera).'
+      );
+    }
+
+    function syncTutorVoiceBtn() {
+      const btn = document.getElementById('btnTutorVoice');
+      if (!btn) return;
+      if (STATE.tutorVoiceMode === 'fast') {
+        btn.textContent = '⚡ Voz';
+        btn.classList.add('fast');
+        btn.classList.remove('neural');
+      } else {
+        btn.textContent = '✨ Neural';
+        btn.classList.add('neural');
+        btn.classList.remove('fast');
+      }
+    }
+
     function unlockTutorAudioOnGesture() {
       try {
         ensureAudioCtx();
@@ -3313,6 +3372,7 @@
       document.getElementById('viewLadoB').classList.remove('active');
       document.getElementById('viewTutor').classList.add('active');
       STATE.tutorRunning = true;
+      syncTutorVoiceBtn();
       renderTargetStrip();
       if (!STATE.tutorHistory.length) {
         callTutorBackend('');
@@ -3352,6 +3412,20 @@
       showToast('Frase-alvo avançada!');
     }
 
+    function showTutorTyping(show) {
+      const existing = document.getElementById('tutorTypingBubble');
+      if (existing) existing.remove();
+      if (!show) return;
+      const box = document.getElementById('chatBox');
+      if (!box) return;
+      const div = document.createElement('div');
+      div.id = 'tutorTypingBubble';
+      div.className = 'bubble ai typing';
+      div.textContent = '⏳ Respondendo...';
+      box.appendChild(div);
+      box.scrollTop = box.scrollHeight;
+    }
+
     function sendTutorMsg() {
       const inp = document.getElementById('chatInput');
       const txt = inp.value.trim();
@@ -3367,10 +3441,12 @@
       const l = currentLesson();
       if (!l) return;
       STATE.tutorLoading = true;
+      showTutorTyping(true);
       const prio = l.phrases.filter(p => p.srs === 1 || p.srs === 2 || p.srs === 3);
       google.script.run
         .withSuccessHandler(res => {
           STATE.tutorLoading = false;
+          showTutorTyping(false);
           const reply = res.reply || 'Hallo!';
           const translation = res.translation || '';
           STATE.tutorHistory.push({ role: 'ai', text: reply, translation: translation });
@@ -3379,6 +3455,7 @@
         })
         .withFailureHandler(err => {
           STATE.tutorLoading = false;
+          showTutorTyping(false);
           appendBubble('ai', '⚠️ ' + err.message, '');
         })
         .am_tutorChat({
@@ -3468,6 +3545,18 @@
       }
     }
 
+    function pickBestGermanVoice() {
+      if (!('speechSynthesis' in window)) return null;
+      const voices = window.speechSynthesis.getVoices() || [];
+      const deVoices = voices.filter(v => /^de(-|_|$)/i.test(v.lang || ''));
+      if (!deVoices.length) return null;
+      return (
+        deVoices.find(v => /google|natural|enhanced|premium|anna|helena|markus/i.test(v.name || '')) ||
+        deVoices.find(v => /de-de/i.test(v.lang || '')) ||
+        deVoices[0]
+      );
+    }
+
     function speakNativeFallback(text) {
       if (!('speechSynthesis' in window)) return;
       try {
@@ -3476,7 +3565,9 @@
         if (!clean) return;
         const u = new SpeechSynthesisUtterance(clean);
         u.lang = 'de-DE';
-        u.rate = 0.92;
+        u.rate = 0.94;
+        const v = pickBestGermanVoice();
+        if (v) u.voice = v;
         window.speechSynthesis.speak(u);
       } catch (e) {}
     }
@@ -3565,8 +3656,14 @@
       const clean = String(text || '').replace(/\([^)]*\)/g, '').trim();
       if (!clean) return;
       stopTutorSpeech();
-      const seq = ++STATE.tutorSpeechSeq;
 
+      // MODO TURBO (⚡ Voz): fala instantânea sem viagem extra à API
+      if (STATE.tutorVoiceMode === 'fast' && 'speechSynthesis' in window) {
+        speakNativeFallback(clean);
+        return;
+      }
+
+      const seq = ++STATE.tutorSpeechSeq;
       google.script.run
         .withSuccessHandler(res => {
           if (seq !== STATE.tutorSpeechSeq) return;
@@ -3606,7 +3703,7 @@
         .am_synthesizeGermanAudio(clean);
     }
 
-    /* ===== MICROFONE HÍBRIDO ===== */
+    /* ===== MICROFONE TURBO (NATIVO INSTANTÂNEO COM FALLBACK GEMINI) ===== */
     function resetMicUi() {
       const btn = document.getElementById('micBtn');
       const inp = document.getElementById('chatInput');
@@ -3622,7 +3719,10 @@
 
     function stopMicRecording(discard) {
       if (STATE.recognition) {
-        try { STATE.recognition.stop(); } catch (e) {}
+        try {
+          if (discard) STATE.recognition.onresult = null;
+          STATE.recognition.stop();
+        } catch (e) {}
         STATE.recognition = null;
       }
       if (STATE.mediaRecorder) {
@@ -3648,10 +3748,69 @@
         return;
       }
 
-      if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia && typeof MediaRecorder !== 'undefined') {
+      // Prioriza reconhecimento nativo de voz (0s de upload) para bate-bola em tempo real
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (SR) {
+        startNativeSpeechRecognition();
+      } else if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia && typeof MediaRecorder !== 'undefined') {
         startMediaRecorderMic();
       } else {
-        startSpeechRecognitionFallback();
+        showToast('Microfone não suportado neste navegador — use o teclado.');
+      }
+    }
+
+    function startNativeSpeechRecognition() {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      const btn = document.getElementById('micBtn');
+      const inp = document.getElementById('chatInput');
+      try {
+        const rec = new SR();
+        rec.lang = 'de-DE';
+        rec.interimResults = false;
+        rec.maxAlternatives = 1;
+
+        rec.onstart = () => {
+          STATE.isRec = true;
+          btn.classList.add('rec');
+          btn.textContent = '⏹️';
+          inp.placeholder = 'Ouvindo em alemão (instantâneo)...';
+        };
+
+        rec.onend = () => {
+          STATE.recognition = null;
+          resetMicUi();
+        };
+
+        rec.onresult = e => {
+          const transcript = e.results && e.results[0] && e.results[0][0] ? e.results[0][0].transcript : '';
+          if (transcript && transcript.trim()) {
+            inp.value = transcript.trim();
+            sendTutorMsg();
+          }
+        };
+
+        rec.onerror = e => {
+          const code = e && e.error ? e.error : '';
+          STATE.recognition = null;
+          resetMicUi();
+          if (code === 'not-allowed' || code === 'service-not-allowed') {
+            showToast('Permissão de microfone bloqueada. Libere no cadeado da barra do navegador.');
+          } else if (code === 'no-speech') {
+            showToast('Nenhuma fala detectada. Toque no 🎤 e fale mais perto.');
+          } else if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia && typeof MediaRecorder !== 'undefined') {
+            startMediaRecorderMic();
+          } else {
+            showToast('Não foi possível captar a voz (' + (code || 'tente novamente') + ').');
+          }
+        };
+
+        STATE.recognition = rec;
+        rec.start();
+      } catch (err) {
+        resetMicUi();
+        if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia && typeof MediaRecorder !== 'undefined') {
+          startMediaRecorderMic();
+        }
       }
     }
 
@@ -3739,41 +3898,9 @@
           if (err && (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError')) {
             showToast('Permissão de microfone bloqueada. Libere o microfone no cadeado da barra de endereço do navegador.');
           } else {
-            startSpeechRecognitionFallback();
+            showToast('Não foi possível acessar o microfone.');
           }
         });
-    }
-
-    function startSpeechRecognitionFallback() {
-      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (!SR) {
-        showToast('Microfone não suportado neste navegador — use o teclado.');
-        return;
-      }
-      const btn = document.getElementById('micBtn');
-      const rec = new SR();
-      rec.lang = 'de-DE';
-      rec.interimResults = false;
-      rec.onstart = () => {
-        STATE.isRec = true;
-        btn.classList.add('rec');
-      };
-      rec.onend = () => { resetMicUi(); };
-      rec.onresult = e => {
-        const transcript = e.results[0][0].transcript;
-        document.getElementById('chatInput').value = transcript;
-        sendTutorMsg();
-      };
-      rec.onerror = e => {
-        resetMicUi();
-        if (e && e.error === 'not-allowed') {
-          showToast('Permissão de microfone bloqueada pelo navegador.');
-        } else {
-          showToast('Não foi possível captar a voz (' + (e && e.error ? e.error : 'tente novamente') + ').');
-        }
-      };
-      STATE.recognition = rec;
-      rec.start();
     }
 
     function finishTutorSession() {
@@ -3837,3 +3964,4 @@
   </script>
 </body>
 </html>
+<!-- === FIM DO ARQUIVO index.html === -->
