@@ -925,15 +925,48 @@
       color: #fff;
     }
 
-    .speak-btn {
-      margin-top: 5px;
+    .bubble-actions {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 6px;
+    }
+
+    .speak-btn,
+    .trans-btn {
       background: var(--surface-2);
       border: 1px solid var(--border);
       color: var(--text);
       border-radius: 7px;
-      padding: 2px 7px;
+      padding: 3px 8px;
       font-size: 10.5px;
+      font-weight: 600;
       cursor: pointer;
+    }
+
+    .trans-btn {
+      color: var(--muted);
+    }
+
+    .trans-btn.open {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .bubble-trans {
+      display: none;
+      margin-top: 7px;
+      padding-top: 6px;
+      border-top: 1px dashed var(--border);
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.38;
+    }
+
+    .bubble-trans.show {
+      display: block;
     }
 
     .chat-dock {
@@ -1539,7 +1572,8 @@
       .mini-b { height: 38px; padding: 0 14px; font-size: 13px; }
       .chat-box { padding: 14px 18px; gap: 10px; }
       .bubble { font-size: 15px; padding: 12px 15px; }
-      .speak-btn { font-size: 12px; padding: 4px 10px; }
+      .speak-btn, .trans-btn { font-size: 12px; padding: 4px 10px; }
+      .bubble-trans { font-size: 13.5px; }
       .chat-dock { padding: 12px 18px; gap: 10px; }
       .mic-btn, .chat-input, .send-btn { height: 48px; font-size: 15px; }
       .mic-btn, .send-btn { width: 52px; font-size: 20px; }
@@ -1940,7 +1974,7 @@
       lbFilter: 'all',
       lbAudioEl: null,
       lbAudioCache: {},
-      lbCurrent: null, // { code, type: 'podcast'|'music', title, fileId }
+      lbCurrent: null,
       lbLoadingKey: '',
       lbPlaying: false,
       lbLoop: false,
@@ -2005,7 +2039,13 @@
             sel.appendChild(opt);
           });
           sel.onchange = () => selectLesson(Number(sel.value));
-          selectLesson(0);
+
+          // Restaura automaticamente a última lição estudada neste aparelho
+          const savedCode = localStorage.getItem('am_last_lesson_de') || '';
+          const foundIdx = savedCode ? STATE.lessons.findIndex(l => l.code === savedCode) : -1;
+          const startIdx = foundIdx >= 0 ? foundIdx : 0;
+          sel.value = String(startIdx);
+          selectLesson(startIdx);
         })
         .withFailureHandler(err => {
           showToast('Erro ao ler planilha: ' + err.message);
@@ -2061,6 +2101,17 @@
       STATE.tutorHistory = [];
       STATE.tutorRemaining = 420;
       STATE.tutorTargetIdx = 0;
+
+      const chatBox = document.getElementById('chatBox');
+      if (chatBox) chatBox.innerHTML = '';
+
+      const curr = STATE.lessons[idx];
+      if (curr && curr.code) {
+        localStorage.setItem('am_last_lesson_de', curr.code);
+        const sel = document.getElementById('lessonSelect');
+        if (sel) sel.value = String(idx);
+      }
+
       renderAll();
       preloadDriveAudio();
     }
@@ -3231,7 +3282,7 @@
         .replace(/"/g, '&quot;');
     }
 
-    /* ===== TUTOR IA (7 MINUTOS + VOZ NEURAL GEMINI + MICROFONE HÍBRIDO) ===== */
+    /* ===== TUTOR IA (7 MINUTOS + TRAVA LEXICAL + TRADUÇÃO SOB DEMANDA + VOZ NEURAL) ===== */
     function unlockTutorAudioOnGesture() {
       try {
         ensureAudioCtx();
@@ -3320,14 +3371,15 @@
       google.script.run
         .withSuccessHandler(res => {
           STATE.tutorLoading = false;
-          const reply = res.reply || 'Hallo! Wie geht es dir?';
-          STATE.tutorHistory.push({ role: 'ai', text: reply });
-          appendBubble('ai', reply);
+          const reply = res.reply || 'Hallo!';
+          const translation = res.translation || '';
+          STATE.tutorHistory.push({ role: 'ai', text: reply, translation: translation });
+          appendBubble('ai', reply, translation);
           speakGerman(reply);
         })
         .withFailureHandler(err => {
           STATE.tutorLoading = false;
-          appendBubble('ai', '⚠️ ' + err.message);
+          appendBubble('ai', '⚠️ ' + err.message, '');
         })
         .am_tutorChat({
           lessonCode: l.code,
@@ -3339,22 +3391,51 @@
         });
     }
 
-    function appendBubble(who, text) {
+    function appendBubble(who, text, translation) {
       const box = document.getElementById('chatBox');
       const div = document.createElement('div');
       div.className = 'bubble ' + who;
-      div.textContent = text;
+
+      const textNode = document.createElement('div');
+      textNode.textContent = text;
+      div.appendChild(textNode);
+
       if (who === 'ai') {
-        const b = document.createElement('button');
-        b.className = 'speak-btn';
-        b.textContent = '🔊 Ouvir';
-        b.onclick = () => {
+        const actions = document.createElement('div');
+        actions.className = 'bubble-actions';
+
+        const bSpeak = document.createElement('button');
+        bSpeak.className = 'speak-btn';
+        bSpeak.textContent = '🔊 Ouvir';
+        bSpeak.onclick = () => {
           unlockTutorAudioOnGesture();
           speakGerman(text);
         };
-        div.appendChild(document.createElement('br'));
-        div.appendChild(b);
+        actions.appendChild(bSpeak);
+
+        if (translation && String(translation).trim()) {
+          const transBox = document.createElement('div');
+          transBox.className = 'bubble-trans';
+          transBox.textContent = translation;
+
+          const bTrans = document.createElement('button');
+          bTrans.className = 'trans-btn';
+          bTrans.textContent = '🌐 Tradução';
+          bTrans.onclick = () => {
+            const isOpen = transBox.classList.toggle('show');
+            bTrans.classList.toggle('open', isOpen);
+            bTrans.textContent = isOpen ? '🙈 Ocultar' : '🌐 Tradução';
+            box.scrollTop = box.scrollHeight;
+          };
+
+          actions.appendChild(bTrans);
+          div.appendChild(actions);
+          div.appendChild(transBox);
+        } else {
+          div.appendChild(actions);
+        }
       }
+
       box.appendChild(div);
       box.scrollTop = box.scrollHeight;
     }
