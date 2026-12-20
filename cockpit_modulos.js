@@ -26,12 +26,12 @@ const CM_STATE = {
 
 const CM_READ_AUDIO = {
   el: null,
-  url: '',
   timer: null,
   playing: false,
   spans: [],
   idx: 0,
-  token: 0
+  token: 0,
+  cache: {}
 };
 
 (function cm_bootstrap() {
@@ -200,7 +200,11 @@ function cm_stopReadingAudio() {
     CM_READ_AUDIO.timer = null;
   }
   if (CM_READ_AUDIO.el) {
-    try { CM_READ_AUDIO.el.pause(); } catch (e) {}
+    try {
+      CM_READ_AUDIO.el.onended = null;
+      CM_READ_AUDIO.el.onerror = null;
+      CM_READ_AUDIO.el.pause();
+    } catch (e) {}
   }
   if ('speechSynthesis' in window) {
     try { window.speechSynthesis.cancel(); } catch (e) {}
@@ -240,6 +244,61 @@ function cm_pcm16ToWavUrl(base64Data, mimeType) {
   return URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
 }
 
+function cm_fetchReadingSegment(text) {
+  const key = String(text || '').trim();
+  if (!key) return Promise.resolve(null);
+
+  const entry = CM_READ_AUDIO.cache[key];
+  if (entry) {
+    if (entry.status === 'ready') return Promise.resolve(entry.url);
+    if (entry.status === 'loading') return entry.promise;
+  }
+
+  const prom = new Promise(resolve => {
+    google.script.run
+      .withSuccessHandler(res => {
+        if (res && res.ok && res.base64) {
+          const url = cm_pcm16ToWavUrl(res.base64, res.mime);
+          CM_READ_AUDIO.cache[key] = { status: 'ready', url: url };
+          resolve(url);
+        } else {
+          delete CM_READ_AUDIO.cache[key];
+          resolve(null);
+        }
+      })
+      .withFailureHandler(() => {
+        delete CM_READ_AUDIO.cache[key];
+        resolve(null);
+      })
+      .am_synthesizeGermanAudio(key);
+  });
+
+  CM_READ_AUDIO.cache[key] = { status: 'loading', promise: prom };
+  return prom;
+}
+
+function cm_speakReadingFallback(text, onDone) {
+  if (!('speechSynthesis' in window)) {
+    if (typeof onDone === 'function') onDone();
+    return;
+  }
+  try {
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(String(text || '').trim());
+    u.lang = 'de-DE';
+    u.rate = 0.94;
+    if (typeof pickBestGermanVoice === 'function') {
+      const v = pickBestGermanVoice();
+      if (v) u.voice = v;
+    }
+    u.onend = () => { if (typeof onDone === 'function') onDone(); };
+    u.onerror = () => { if (typeof onDone === 'function') onDone(); };
+    window.speechSynthesis.speak(u);
+  } catch (e) {
+    if (typeof onDone === 'function') onDone();
+  }
+}
+
 function cm_playReadingNeural(startIdx) {
   const l = currentLesson(), code = l ? l.code : 'L001';
   const d = CM_STATE.readingCache[code];
@@ -257,7 +316,12 @@ function cm_playReadingNeural(startIdx) {
   CM_READ_AUDIO.playing = true;
 
   const statusEl = document.getElementById('readAudioStatus');
-  if (statusEl) statusEl.textContent = '✨ Gerando voz neural...';
+  if (statusEl) statusEl.textContent = '✨ Preparando leitura fluida...';
+
+  // Pré-busca imediata dos 3 primeiros trechos em paralelo
+  for (let p = CM_READ_AUDIO.idx; p < Math.min(segments.length, CM_READ_AUDIO.idx + 3); p++) {
+    cm_fetchReadingSegment(segments[p]);
+  }
 
   const runSegment = (i) => {
     if (tok !== CM_READ_AUDIO.token || !CM_READ_AUDIO.playing) return;
@@ -266,34 +330,46 @@ function cm_playReadingNeural(startIdx) {
       if (statusEl) statusEl.textContent = '✅ Leitura concluída';
       return;
     }
+
     CM_READ_AUDIO.idx = i;
     cm_highlightReadingSpan(i);
-    if (statusEl) statusEl.textContent = '✨ Voz neural (' + (i + 1) + '/' + segments.length + ')';
 
-    google.script.run
-      .withSuccessHandler(res => {
-        if (tok !== CM_READ_AUDIO.token || !CM_READ_AUDIO.playing) return;
-        if (!res || !res.ok || !res.base64) {
-          cm_speakQuick(segments[i], 0.92);
-          CM_READ_AUDIO.timer = setTimeout(() => runSegment(i + 1), 3400);
-          return;
-        }
-        if (CM_READ_AUDIO.url) { try { URL.revokeObjectURL(CM_READ_AUDIO.url); } catch (e) {} }
-        const url = cm_pcm16ToWavUrl(res.base64, res.mime);
-        CM_READ_AUDIO.url = url;
-        const el = CM_READ_AUDIO.el || new Audio();
-        CM_READ_AUDIO.el = el;
-        el.onended = () => { if (tok === CM_READ_AUDIO.token && CM_READ_AUDIO.playing) runSegment(i + 1); };
-        el.onerror = () => { if (tok === CM_READ_AUDIO.token && CM_READ_AUDIO.playing) runSegment(i + 1); };
-        el.src = url;
-        el.play().catch(() => runSegment(i + 1));
-      })
-      .withFailureHandler(() => {
-        if (tok !== CM_READ_AUDIO.token || !CM_READ_AUDIO.playing) return;
-        cm_speakQuick(segments[i], 0.92);
-        CM_READ_AUDIO.timer = setTimeout(() => runSegment(i + 1), 3400);
-      })
-      .am_synthesizeGermanAudio(segments[i]);
+    // Mantém sempre os próximos 2 trechos sendo pré-carregados em paralelo
+    if (i + 1 < segments.length) cm_fetchReadingSegment(segments[i + 1]);
+    if (i + 2 < segments.length) cm_fetchReadingSegment(segments[i + 2]);
+
+    const cached = CM_READ_AUDIO.cache[String(segments[i]).trim()];
+    if (statusEl) {
+      statusEl.textContent = (cached && cached.status === 'ready')
+        ? ('✨ Lendo (' + (i + 1) + '/' + segments.length + ')')
+        : ('⏳ Carregando (' + (i + 1) + '/' + segments.length + ')...');
+    }
+
+    cm_fetchReadingSegment(segments[i]).then(url => {
+      if (tok !== CM_READ_AUDIO.token || !CM_READ_AUDIO.playing) return;
+
+      if (!url) {
+        if (statusEl) statusEl.textContent = '🔊 Voz local (' + (i + 1) + '/' + segments.length + ')';
+        cm_speakReadingFallback(segments[i], () => {
+          if (tok === CM_READ_AUDIO.token && CM_READ_AUDIO.playing) runSegment(i + 1);
+        });
+        return;
+      }
+
+      if (statusEl) statusEl.textContent = '✨ Lendo (' + (i + 1) + '/' + segments.length + ')';
+      const el = CM_READ_AUDIO.el || new Audio();
+      CM_READ_AUDIO.el = el;
+      el.onended = () => {
+        if (tok === CM_READ_AUDIO.token && CM_READ_AUDIO.playing) runSegment(i + 1);
+      };
+      el.onerror = () => {
+        if (tok === CM_READ_AUDIO.token && CM_READ_AUDIO.playing) runSegment(i + 1);
+      };
+      el.src = url;
+      el.play().catch(() => {
+        if (tok === CM_READ_AUDIO.token && CM_READ_AUDIO.playing) runSegment(i + 1);
+      });
+    });
   };
 
   runSegment(CM_READ_AUDIO.idx);
