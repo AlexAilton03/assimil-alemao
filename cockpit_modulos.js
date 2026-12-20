@@ -416,13 +416,28 @@ function cm_copyLastTutorPrompt() {
     .catch(() => {});
 }
 
-/* ===== CARD 4: EXERCÍCIOS (BLOCOS 1–7) ===== */
+/* ===== CARD 4: EXERCÍCIOS (BLOCOS 1–7 COM TRAVA GAMIFICADA) ===== */
+function cm_isExBlockUnlocked(b) {
+  if (b === 1 || b === 7) return true; // Bloco 1 e Gramática sempre livres
+  const l = currentLesson(), code = l ? l.code : 'L001';
+  const exData = CM_STATE.exDataCache[code + '|' + CM_STATE.exMode];
+  if (!exData || !exData.blocks) return false;
+
+  // Só libera o bloco B se todos os anteriores (1 até B-1) estiverem >= 85%
+  for (let prev = 1; prev < b; prev++) {
+    const blk = exData.blocks[prev - 1];
+    if (!blk || !blk.passed) return false;
+  }
+  return true;
+}
+
 function cm_openExercisesView() {
   stopAudio(); pauseLadoBAudio(); clearCinemaPlayer(); startSessionRec(false);
   hideAllViews();
   document.getElementById('viewExercises').classList.add('active');
   const l = currentLesson();
   document.getElementById('exHeadTitle').textContent = '🎯 Exercícios • ' + (l ? l.code : 'L001');
+  if (!cm_isExBlockUnlocked(CM_STATE.exBlock)) CM_STATE.exBlock = 1;
   cm_renderExStrip();
   cm_loadCurrentExBlock(false);
 }
@@ -430,10 +445,17 @@ function cm_openExercisesView() {
 function cm_toggleExMode() {
   CM_STATE.exMode = CM_STATE.exMode === 'geral' ? 'listening' : 'geral';
   document.getElementById('btnExMode').textContent = CM_STATE.exMode === 'geral' ? '🎯 Gerais' : '🎧 Listening';
-  if (CM_STATE.exBlock <= 5) cm_loadCurrentExBlock(false);
+  CM_STATE.exBlock = 1;
+  cm_renderExStrip();
+  cm_loadCurrentExBlock(false);
 }
 
 function cm_selectExBlock(b) {
+  if (!cm_isExBlockUnlocked(b)) {
+    cm_playFxTone(false);
+    showToast('🔒 Bloqueado! Faça ≥ 85% no Bloco ' + (b - 1) + ' para desbloquear o Bloco ' + b + '.');
+    return;
+  }
   cm_stopReadingAudio();
   CM_STATE.exBlock = b;
   cm_renderExStrip();
@@ -445,11 +467,20 @@ function cm_renderExStrip() {
   const exData = CM_STATE.exDataCache[code + '|' + CM_STATE.exMode];
   document.querySelectorAll('#exBlocksStrip .blk-pill').forEach(btn => {
     const b = Number(btn.dataset.b);
+    const unlocked = cm_isExBlockUnlocked(b);
     btn.classList.toggle('active', b === CM_STATE.exBlock);
+    btn.classList.toggle('locked', !unlocked);
+
     let passed = false;
-    if (b <= 5 && exData && exData.blocks && exData.blocks[b - 1]) {
-      passed = Boolean(exData.blocks[b - 1].passed);
-      btn.textContent = 'Bloco ' + b + (passed ? ' ✓' : '');
+    if (b <= 5) {
+      if (exData && exData.blocks && exData.blocks[b - 1]) {
+        passed = Boolean(exData.blocks[b - 1].passed);
+      }
+      btn.textContent = 'Bloco ' + b + (passed ? ' ✓' : (!unlocked ? ' 🔒' : ''));
+    } else if (b === 6) {
+      btn.textContent = 'Bloco 6 • 📖 Leitura' + (!unlocked ? ' 🔒' : '');
+    } else if (b === 7) {
+      btn.textContent = 'Bloco 7 • 📘 Gramática';
     }
     btn.classList.toggle('passed', passed);
   });
@@ -556,6 +587,7 @@ function cm_answerExItem(itemNum, optIdx) {
   const item = blk && blk.items.find(x => x.num === itemNum);
   if (!item || !item.options || !item.options[optIdx]) return;
 
+  const wasPassed = Boolean(blk.passed);
   const chosenText = item.options[optIdx];
   const clean = s => String(s || '').trim().replace(/[.!?,]+$/, '').toLowerCase();
   const keys = String(item.answerKey || '').split('|').map(clean).filter(Boolean);
@@ -571,6 +603,10 @@ function cm_answerExItem(itemNum, optIdx) {
   cm_playFxTone(ok);
   cm_renderExStrip();
   cm_renderExBlocks1to5(data);
+
+  if (!wasPassed && blk.passed && CM_STATE.exBlock < 6) {
+    showToast('🔓 Parabéns! ' + blk.pct + '% — Bloco ' + (CM_STATE.exBlock + 1) + ' desbloqueado!');
+  }
 
   google.script.run
     .withFailureHandler(err => showToast('Erro ao salvar resposta: ' + err.message))
