@@ -1,7 +1,7 @@
 /* ============================================================================
  * COCKPIT MODULOS JS — ASSIMIL ALEMÃO
  * Conecta 6 Cards, Tutor IA (Gemini + Trava), Exercícios (Blocos 1–5 + Bloco 6
- * Leitura + Bloco 7 Gramática), SRS Geral e Boletim Geral (5 KPIs + Gráfico)
+ * Leitura + Bloco 7 Gramática), SRS Geral e Boletim Geral (6 KPIs + Gráfico)
  * preservando 100% do index.html original intacto.
  * ============================================================================ */
 
@@ -874,7 +874,7 @@ function cm_rateSrsGlobal(li, pi, grade) {
     .am_saveSrsGrade(l.code, getTargetText(p), grade, pi);
 }
 
-/* ===== CARD 6: BOLETIM GERAL (5 KPIs + GRÁFICO + MAPA 100) ===== */
+/* ===== CARD 6: BOLETIM GERAL (6 KPIs SIMÉTRICOS 3x2 + GRÁFICO + MAPA 100) ===== */
 function cm_openBoletimView() {
   stopAudio(); pauseLadoBAudio(); clearCinemaPlayer();
   hideAllViews();
@@ -933,6 +933,10 @@ function cm_renderBoletim() {
   const hrsPctNum = m.hoursTarget ? Math.min(100, (m.hoursAccum / m.hoursTarget) * 100) : 0;
   const famPctNum = m.famTarget ? Math.min(100, (m.famAccum / m.famTarget) * 100) : 0;
   const scoreNum = Number(m.avgScorePct || 0);
+  const studyDaysNum = Number(m.studyDays || 0);
+  const studyDaysLbl = m.studyDaysLabel || (studyDaysNum === 1 ? '1 dia' : (studyDaysNum + ' dias'));
+  const studyDaysSub = studyDaysNum === 1 ? '1 dia efetivo acumulado' : (studyDaysNum + ' dias efetivos acumulados');
+
   const selBlk = (d.blocks || []).find(b => b.id === CM_STATE.boletimSelectedBlock) || (d.blocks && d.blocks[0]);
   const srs = d.srsDist || { mastered: 0, learning: 0, alert: 0, dueToday: 0, total: 0 };
   const tSrs = Math.max(1, srs.total), pMast = Math.round((srs.mastered / tSrs) * 100), pLearn = Math.round((srs.learning / tSrs) * 100), pAlert = Math.max(0, 100 - pMast - pLearn);
@@ -948,11 +952,9 @@ function cm_renderBoletim() {
       '<div class="kpi-box"><div style="display:flex;justify-content:space-between;font-size:11.5px;color:var(--muted)"><span>⏱️ Horas de Exposição</span><span class="chip">' + escapeHtml(m.hoursPct) + '</span></div><div class="kpi-val">' + Number(m.hoursAccum).toFixed(1).replace('.', ',') + ' h <small style="font-size:12px;color:var(--muted)">/ ' + m.hoursTarget + ' h</small></div><div class="kpi-bar"><div class="kpi-fill" style="width:' + hrsPctNum + '%"></div></div></div>' +
       '<div class="kpi-box"><div style="display:flex;justify-content:space-between;font-size:11.5px;color:var(--muted)"><span>📚 Famílias Ativas</span><span class="chip">' + escapeHtml(m.famPct) + '</span></div><div class="kpi-val">' + m.famAccum + ' <small style="font-size:12px;color:var(--muted)">/ ' + m.famTarget + '</small></div><div class="kpi-bar"><div class="kpi-fill" style="width:' + famPctNum + '%;background:var(--amber)"></div></div></div>' +
       '<div class="kpi-box"><div style="display:flex;justify-content:space-between;font-size:11.5px;color:var(--muted)"><span>✅ Lições Concluídas</span><span class="chip">≥ 90%</span></div><div class="kpi-val">' + m.lessonsDone + ' <small style="font-size:12px;color:var(--muted)">de 100</small></div><div style="font-size:11px;color:var(--muted)">' + m.lessonsInProgress + ' em andamento • ' + m.lessonsPending + ' pendentes</div></div>' +
-    '</div>' +
-
-    '<div class="kpi-grid-2">' +
-      '<div class="kpi-box"><div style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted)"><span>🎯 Progresso Assimil</span><span class="chip">100 lições</span></div><div class="kpi-val" style="color:var(--accent)">' + Number(m.assimilPct).toFixed(1).replace('.', ',') + '%</div><div class="kpi-bar"><div class="kpi-fill" style="width:' + Math.min(100, m.assimilPct) + '%"></div></div><div style="font-size:11px;color:var(--muted)">' + m.lessonsDone + ' de 100 lições fechadas</div></div>' +
-      '<div class="kpi-box"><div style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted)"><span>🏆 Aproveitamento Geral</span><span class="chip done-tag">Meta ≥ 85%</span></div><div class="kpi-val" style="color:' + (scoreNum >= 85 ? 'var(--green)' : 'var(--amber)') + '">' + scoreNum.toFixed(1).replace('.', ',') + '%</div><div class="kpi-bar"><div class="kpi-fill" style="width:' + Math.min(100, scoreNum) + '%;background:' + (scoreNum >= 85 ? 'var(--green)' : 'var(--amber)') + '"></div><div class="kpi-meta-mark" title="Meta 85%"></div></div><div style="font-size:11px;color:var(--muted)">Média consolidada (Áudio + Exercícios)</div></div>' +
+      '<div class="kpi-box"><div style="display:flex;justify-content:space-between;font-size:11.5px;color:var(--muted)"><span>🎯 Progresso Assimil</span><span class="chip">100 lições</span></div><div class="kpi-val" style="color:var(--accent)">' + Number(m.assimilPct).toFixed(1).replace('.', ',') + '%</div><div class="kpi-bar"><div class="kpi-fill" style="width:' + Math.min(100, m.assimilPct) + '%"></div></div><div style="font-size:11px;color:var(--muted)">' + m.lessonsDone + ' de 100 lições fechadas</div></div>' +
+      '<div class="kpi-box"><div style="display:flex;justify-content:space-between;font-size:11.5px;color:var(--muted)"><span>🏆 Aproveitamento</span><span class="chip done-tag">Meta ≥ 85%</span></div><div class="kpi-val" style="color:' + (scoreNum >= 85 ? 'var(--green)' : 'var(--amber)') + '">' + scoreNum.toFixed(1).replace('.', ',') + '%</div><div class="kpi-bar"><div class="kpi-fill" style="width:' + Math.min(100, scoreNum) + '%;background:' + (scoreNum >= 85 ? 'var(--green)' : 'var(--amber)') + '"></div><div class="kpi-meta-mark" title="Meta 85%"></div></div><div style="font-size:11px;color:var(--muted)">Áudio + Exercícios</div></div>' +
+      '<div class="kpi-box"><div style="display:flex;justify-content:space-between;font-size:11.5px;color:var(--muted)"><span>📅 Dias de Exposição</span><span class="chip">Efetivos</span></div><div class="kpi-val" style="color:var(--sky);font-size:18px;line-height:1.2">' + escapeHtml(studyDaysLbl) + '</div><div style="font-size:11px;color:var(--muted)">' + escapeHtml(studyDaysSub) + '</div></div>' +
     '</div>' +
 
     '<div class="bol-card">' +
