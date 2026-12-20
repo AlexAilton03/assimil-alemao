@@ -9,7 +9,7 @@
   -webkit-tap-highlight-color: transparent;
 }
 
-/* 6 CARDS NO TOPO (3x2 CELULAR | 6x1 TABLET) */
+/* 6 CARDS NO TOPO (3x2 CELULAR E TABLET RETRATO | 6x1 TABLET PAISAGEM) */
 .hero-grid {
   display: grid !important;
   grid-template-columns: repeat(3, 1fr) !important;
@@ -494,9 +494,8 @@
   background: var(--surface-2);
 }
 .map100-scroll {
-  max-height: 122px;
   overflow-y: auto;
-  padding-right: 4px;
+  padding-right: 2px;
 }
 .map100-grid { display: grid; grid-template-columns: repeat(10, 1fr); gap: 4px; }
 .m100-cell {
@@ -513,49 +512,35 @@
 .m100-cell.progress { background: var(--accent); border-color: var(--accent); color: #fff; }
 .srs-thermo { display: flex; height: 10px; border-radius: 99px; overflow: hidden; background: var(--surface-2); }
 
-/* Compactação Boletim — Jornada Macro na primeira tela do tablet */
-#viewBoletim .bol-body {
-  gap: 7px !important;
-  padding: 8px 10px !important;
-}
-#viewBoletim .bol-card {
-  padding: 9px 11px !important;
-  gap: 5px !important;
-  border-radius: 12px !important;
-}
-#viewBoletim .kpi-grid-3,
-#viewBoletim .kpi-grid-2 {
-  gap: 6px !important;
-}
-#viewBoletim .kpi-box {
-  padding: 8px 10px !important;
-  gap: 3px !important;
-  border-radius: 11px !important;
-}
-#viewBoletim .kpi-val {
-  font-size: 16px !important;
-  line-height: 1.15 !important;
-}
-#viewBoletim .kpi-bar { height: 5px !important; }
-#viewBoletim .blk-chart { padding-top: 4px !important; gap: 6px !important; }
-#viewBoletim .blk-col { padding: 3px 2px !important; gap: 2px !important; }
-#viewBoletim .blk-stack {
-  width: 28px !important;
-  height: 62px !important;
-  border-radius: 6px !important;
-}
-#viewBoletim .map100-grid { gap: 3px !important; }
-#viewBoletim .m100-cell {
-  height: 23px !important;
-  font-size: 10px !important;
-  border-radius: 5px !important;
-}
-
-/* RESPONSIVIDADE TABLET / CELULAR (SEM BOTÕES DE SIMULAÇÃO) */
+/* RESPONSIVIDADE TABLET / CELULAR */
 @media (min-width: 600px) {
   .hero-grid {
     grid-template-columns: repeat(6, 1fr) !important;
-    gap: 10px !important;
+    gap: 6px !important;
+  }
+  .hero-card {
+    padding: 8px 6px !important;
+    min-height: 68px !important;
+    align-items: center !important;
+    text-align: center !important;
+  }
+  .hero-head {
+    flex-direction: column !important;
+    gap: 4px !important;
+    justify-content: center !important;
+  }
+  .tutor-title {
+    font-size: 11px !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+    white-space: normal !important;
+    line-height: 1.1 !important;
+  }
+  .tutor-sub {
+    font-size: 9.5px !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
   }
   .ex-ico, .srsg-ico, .bol-ico {
     width: 32px;
@@ -572,12 +557,31 @@
     width: 100%;
     align-self: center;
   }
-  #viewBoletim .kpi-val { font-size: 18px !important; }
-  #viewBoletim .blk-stack {
-    height: 72px !important;
-    width: 32px !important;
+}
+
+/* TABLET RETRATO: 3x2 SEM CORTAR TÍTULOS */
+@media (min-width: 600px) and (orientation: portrait) {
+  .hero-grid {
+    grid-template-columns: repeat(3, 1fr) !important;
+    gap: 8px !important;
   }
-  #viewBoletim .map100-scroll { max-height: 138px; }
+  .hero-card {
+    align-items: flex-start !important;
+    text-align: left !important;
+    padding: 10px 12px !important;
+  }
+  .hero-head {
+    flex-direction: row !important;
+    justify-content: flex-start !important;
+    gap: 8px !important;
+  }
+  .tutor-title {
+    font-size: 13px !important;
+    white-space: nowrap !important;
+  }
+  .tutor-sub {
+    font-size: 11px !important;
+  }
 }
 
 @media (max-width: 599px) {
