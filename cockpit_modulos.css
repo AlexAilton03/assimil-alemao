@@ -107,6 +107,10 @@
   border-color: var(--accent);
   color: #fff;
 }
+.blk-pill.locked {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
 .ex-body {
   flex: 1;
   min-height: 0;
