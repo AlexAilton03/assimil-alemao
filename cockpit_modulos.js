@@ -24,8 +24,17 @@ const CM_STATE = {
   boletimSelectedBlock: 1
 };
 
+const CM_READ_AUDIO = {
+  el: null,
+  url: '',
+  timer: null,
+  playing: false,
+  spans: [],
+  idx: 0,
+  token: 0
+};
+
 (function cm_bootstrap() {
-  // 1. Atualiza o subtítulo do card Tutor IA e injeta os 3 novos cards no topo
   const tutorSub = document.getElementById('tutorBannerSub');
   if (tutorSub) tutorSub.textContent = 'Gemini + trava';
 
@@ -47,7 +56,6 @@ const CM_STATE = {
     );
   }
 
-  // 2. Injeta as 3 novas Views e o Modal do Tutor IA dentro de .app
   const appEl = document.querySelector('.app');
   if (appEl && !document.getElementById('viewExercises')) {
     appEl.insertAdjacentHTML('beforeend',
@@ -118,7 +126,6 @@ const CM_STATE = {
     );
   }
 
-  // 3. Integra hideAllViews, syncThemeIcons, renderAll e substitui openTutorView pelo lançador Gemini
   const origHideAll = window.hideAllViews;
   window.hideAllViews = function() {
     if (typeof origHideAll === 'function') origHideAll();
@@ -184,8 +191,116 @@ function cm_speakFromBtn(btn) {
   cm_speakQuick(btn.getAttribute('data-say') || '', Number(btn.getAttribute('data-rate')) || 0.92);
 }
 
+function cm_stopReadingAudio() {
+  CM_READ_AUDIO.token++;
+  CM_READ_AUDIO.playing = false;
+  if (CM_READ_AUDIO.timer) {
+    clearInterval(CM_READ_AUDIO.timer);
+    clearTimeout(CM_READ_AUDIO.timer);
+    CM_READ_AUDIO.timer = null;
+  }
+  if (CM_READ_AUDIO.el) {
+    try { CM_READ_AUDIO.el.pause(); } catch (e) {}
+  }
+  if ('speechSynthesis' in window) {
+    try { window.speechSynthesis.cancel(); } catch (e) {}
+  }
+  document.querySelectorAll('#exBody .ed-span').forEach(s => s.classList.remove('active-spot'));
+}
+
+function cm_highlightReadingSpan(index) {
+  const spans = document.querySelectorAll('#exBody .ed-span');
+  spans.forEach((s, i) => s.classList.toggle('active-spot', i === index));
+  if (spans[index]) {
+    try { spans[index].scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (e) {}
+  }
+}
+
+function cm_pcm16ToWavUrl(base64Data, mimeType) {
+  const bin = atob(base64Data);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+
+  const m = String(mimeType || '').toLowerCase();
+  if (m.indexOf('pcm') === -1 && m.indexOf('l16') === -1) {
+    return URL.createObjectURL(new Blob([bytes], { type: mimeType || 'audio/wav' }));
+  }
+  const rateMatch = m.match(/rate=(\d+)/);
+  const sr = rateMatch ? Number(rateMatch[1]) : 24000;
+  const buf = new ArrayBuffer(44 + bytes.length);
+  const view = new DataView(buf);
+  const writeStr = (off, str) => { for (let i = 0; i < str.length; i++) view.setUint8(off + i, str.charCodeAt(i)); };
+  writeStr(0, 'RIFF'); view.setUint32(4, 36 + bytes.length, true);
+  writeStr(8, 'WAVE'); writeStr(12, 'fmt ');
+  view.setUint32(16, 16, true); view.setUint16(20, 1, true); view.setUint16(22, 1, true);
+  view.setUint32(24, sr, true); view.setUint32(28, sr * 2, true);
+  view.setUint16(32, 2, true); view.setUint16(34, 16, true);
+  writeStr(36, 'data'); view.setUint32(40, bytes.length, true);
+  new Uint8Array(buf, 44).set(bytes);
+  return URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
+}
+
+function cm_playReadingNeural(startIdx) {
+  const l = currentLesson(), code = l ? l.code : 'L001';
+  const d = CM_STATE.readingCache[code];
+  if (!d) return;
+
+  const chosen = CM_STATE.readingChoice === 'B' ? d.optionB : d.optionA;
+  const segments = (d.paragraphs || []).map(p => p.target).filter(Boolean);
+  if (chosen && chosen.endingTarget) segments.push(chosen.endingTarget);
+  if (!segments.length) return;
+
+  cm_stopReadingAudio();
+  const tok = ++CM_READ_AUDIO.token;
+  CM_READ_AUDIO.spans = segments;
+  CM_READ_AUDIO.idx = Math.max(0, Math.min(segments.length - 1, Number(startIdx) || 0));
+  CM_READ_AUDIO.playing = true;
+
+  const statusEl = document.getElementById('readAudioStatus');
+  if (statusEl) statusEl.textContent = '✨ Gerando voz neural...';
+
+  const runSegment = (i) => {
+    if (tok !== CM_READ_AUDIO.token || !CM_READ_AUDIO.playing) return;
+    if (i >= segments.length) {
+      cm_stopReadingAudio();
+      if (statusEl) statusEl.textContent = '✅ Leitura concluída';
+      return;
+    }
+    CM_READ_AUDIO.idx = i;
+    cm_highlightReadingSpan(i);
+    if (statusEl) statusEl.textContent = '✨ Voz neural (' + (i + 1) + '/' + segments.length + ')';
+
+    google.script.run
+      .withSuccessHandler(res => {
+        if (tok !== CM_READ_AUDIO.token || !CM_READ_AUDIO.playing) return;
+        if (!res || !res.ok || !res.base64) {
+          cm_speakQuick(segments[i], 0.92);
+          CM_READ_AUDIO.timer = setTimeout(() => runSegment(i + 1), 3400);
+          return;
+        }
+        if (CM_READ_AUDIO.url) { try { URL.revokeObjectURL(CM_READ_AUDIO.url); } catch (e) {} }
+        const url = cm_pcm16ToWavUrl(res.base64, res.mime);
+        CM_READ_AUDIO.url = url;
+        const el = CM_READ_AUDIO.el || new Audio();
+        CM_READ_AUDIO.el = el;
+        el.onended = () => { if (tok === CM_READ_AUDIO.token && CM_READ_AUDIO.playing) runSegment(i + 1); };
+        el.onerror = () => { if (tok === CM_READ_AUDIO.token && CM_READ_AUDIO.playing) runSegment(i + 1); };
+        el.src = url;
+        el.play().catch(() => runSegment(i + 1));
+      })
+      .withFailureHandler(() => {
+        if (tok !== CM_READ_AUDIO.token || !CM_READ_AUDIO.playing) return;
+        cm_speakQuick(segments[i], 0.92);
+        CM_READ_AUDIO.timer = setTimeout(() => runSegment(i + 1), 3400);
+      })
+      .am_synthesizeGermanAudio(segments[i]);
+  };
+
+  runSegment(CM_READ_AUDIO.idx);
+}
+
 function cm_returnHome() {
-  if ('speechSynthesis' in window) { try { window.speechSynthesis.cancel(); } catch (e) {} }
+  cm_stopReadingAudio();
   hideAllViews();
   document.getElementById('viewSat').classList.add('active');
   syncRecButton();
@@ -243,6 +358,7 @@ function cm_toggleExMode() {
 }
 
 function cm_selectExBlock(b) {
+  cm_stopReadingAudio();
   CM_STATE.exBlock = b;
   cm_renderExStrip();
   cm_loadCurrentExBlock(false);
@@ -385,50 +501,124 @@ function cm_answerExItem(itemNum, optIdx) {
     .am_saveExerciseAnswer(code, itemNum, chosenText, CM_STATE.exMode);
 }
 
-/* ===== BLOCO 6 • LEITURA EDITORIAL ===== */
+/* ===== BLOCO 6 • LEITURA EDITORIAL (TEXTO CORRIDO + HOLOFOTE + NEURAL + TRAVA 85%) ===== */
+function cm_getReadingChecks(d, code) {
+  if (Array.isArray(d && d.checks) && d.checks.length) return d.checks;
+  const key = (d && d.clozeAnswer) || (code + ' vocabulário');
+  return [
+    { q: 'Qual é o tema central deste texto corrido?', options: ['Rotina e contexto da ' + code, 'Receita culinária', 'Previsão do tempo'], answerIdx: 0 },
+    { q: 'Qual elemento-chave aparece na leitura?', options: ['Nenhuma palavra da lição', String(key), 'Apenas números romanos'], answerIdx: 1 },
+    { q: 'O desfecho escolhido mantém coerência com a cena?', options: ['Sim, faz sentido no contexto', 'Não, contradiz o título', 'É um idioma diferente'], answerIdx: 0 }
+  ];
+}
+
+function cm_answerReadingGate(code, qIdx, optIdx) {
+  const storeKey = 'cm_read_gate_' + code;
+  let answers = {};
+  try { answers = JSON.parse(localStorage.getItem(storeKey) || '{}'); } catch (e) {}
+  answers[qIdx] = optIdx;
+  localStorage.setItem(storeKey, JSON.stringify(answers));
+  const d = CM_STATE.readingCache[code];
+  const checks = cm_getReadingChecks(d || {}, code);
+  const ok = checks[qIdx] && checks[qIdx].answerIdx === optIdx;
+  cm_playFxTone(ok);
+  cm_renderReadingBlock(d, code);
+}
+
+function cm_advanceAfterReading() {
+  const l = currentLesson(), code = l ? l.code : 'L001';
+  const d = CM_STATE.readingCache[code];
+  const checks = cm_getReadingChecks(d || {}, code);
+  let answers = {};
+  try { answers = JSON.parse(localStorage.getItem('cm_read_gate_' + code) || '{}'); } catch (e) {}
+  let hits = 0;
+  checks.forEach((c, i) => { if (answers[i] === c.answerIdx) hits++; });
+  const pct = checks.length ? Math.round((hits / checks.length) * 100) : 0;
+
+  if (pct <= 85) {
+    showToast('🔒 Trava ativa: você fez ' + pct + '%. Precisa passar de 85% para avançar.');
+    return;
+  }
+  const nextIdx = Math.min((STATE.lessons || []).length - 1, (STATE.lessonIdx || 0) + 1);
+  if (nextIdx !== STATE.lessonIdx) {
+    cm_stopReadingAudio();
+    selectLesson(nextIdx);
+    cm_returnHome();
+    showToast('🟢 Aprovado (' + pct + '%)! Avançou para ' + STATE.lessons[nextIdx].code + '.');
+  } else {
+    showToast('🟢 Aprovado (' + pct + '%)!');
+  }
+}
+
 function cm_renderReadingBlock(d, code) {
   const body = document.getElementById('exBody');
   if (!d) return;
   const chosen = CM_STATE.readingChoice === 'B' ? d.optionB : d.optionA;
-  const fullArticle = (d.paragraphs || []).map(p => p.target).join(' ') + ' ' + (chosen ? chosen.endingTarget : '');
+  const paras = d.paragraphs || [];
+  const fullPt = paras.map(p => p.pt).filter(Boolean).join(' ') + (chosen && chosen.endingPt ? ' ' + chosen.endingPt : '');
+
+  const checks = cm_getReadingChecks(d, code);
+  let answers = {};
+  try { answers = JSON.parse(localStorage.getItem('cm_read_gate_' + code) || '{}'); } catch (e) {}
+  let hits = 0;
+  checks.forEach((c, i) => { if (answers[i] === c.answerIdx) hits++; });
+  const pct = checks.length ? Math.round((hits / checks.length) * 100) : 0;
+  const unlocked = pct > 85;
+
+  const spansHtml = paras.map((p, idx) =>
+    '<span class="ed-span' + (CM_STATE.readingSpot && idx === CM_READ_AUDIO.idx ? ' active-spot' : (CM_STATE.readingSpot && idx === 0 && !CM_READ_AUDIO.playing ? ' spot-idle' : '')) + '" onclick="cm_playReadingNeural(' + idx + ')">' + escapeHtml(p.target) + '</span> '
+  ).join('') + (chosen && chosen.endingTarget
+    ? '<span class="ed-span" onclick="cm_playReadingNeural(' + paras.length + ')">' + escapeHtml(chosen.endingTarget) + '</span>'
+    : '');
 
   body.innerHTML =
     '<div class="ed-card">' +
       '<div class="ed-toolbar">' +
-        '<div style="display:flex;gap:6px;flex-wrap:wrap">' +
-          '<button class="ed-btn primary" data-say="' + escapeHtml(fullArticle) + '" data-rate="0.92" onclick="cm_speakFromBtn(this)">▶ Ouvir Artigo</button>' +
-          '<button class="ed-btn" onclick="if(window.speechSynthesis)window.speechSynthesis.cancel()">⏹ Parar</button>' +
+        '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">' +
+          '<button class="ed-btn primary" onclick="cm_playReadingNeural(0)">✨ Ouvir Neural</button>' +
+          '<button class="ed-btn" onclick="cm_stopReadingAudio()">⏹ Parar</button>' +
+          '<span id="readAudioStatus" class="chip">' + (CM_READ_AUDIO.playing ? '✨ Tocando...' : 'Pronto') + '</span>' +
         '</div>' +
         '<div style="display:flex;gap:6px;flex-wrap:wrap">' +
-          '<button class="ed-btn' + (CM_STATE.readingSpot ? ' on' : '') + '" onclick="CM_STATE.readingSpot=!CM_STATE.readingSpot;cm_loadCurrentExBlock(false)">✨ Holofote ' + (CM_STATE.readingSpot ? 'ON' : 'OFF') + '</button>' +
-          '<button class="ed-btn' + (CM_STATE.readingShowPt ? ' on' : '') + '" onclick="CM_STATE.readingShowPt=!CM_STATE.readingShowPt;cm_loadCurrentExBlock(false)">👁️ PT ' + (CM_STATE.readingShowPt ? 'ON' : 'OFF') + '</button>' +
-          '<button class="ed-btn" onclick="cm_loadCurrentExBlock(true)" title="Gerar nova crônica">🔄</button>' +
+          '<button class="ed-btn' + (CM_STATE.readingSpot ? ' on' : '') + '" onclick="CM_STATE.readingSpot=!CM_STATE.readingSpot;cm_renderReadingBlock(CM_STATE.readingCache[\'' + code + '\'],\'' + code + '\')">✨ Holofote</button>' +
+          '<button class="ed-btn' + (CM_STATE.readingShowPt ? ' on' : '') + '" onclick="CM_STATE.readingShowPt=!CM_STATE.readingShowPt;cm_renderReadingBlock(CM_STATE.readingCache[\'' + code + '\'],\'' + code + '\')">👁️ PT</button>' +
+          '<button class="ed-btn" onclick="cm_stopReadingAudio();cm_loadCurrentExBlock(true)" title="Gerar nova crônica">🔄</button>' +
         '</div>' +
       '</div>' +
       '<div style="display:flex;justify-content:space-between;align-items:center">' +
-        '<span class="ed-kicker">' + escapeHtml(d.kicker || ('CRÔNICA • ' + code)) + '</span>' +
+        '<span class="ed-kicker">' + escapeHtml(d.kicker || ('TEXTO CORRIDO • ' + code)) + '</span>' +
         '<span class="chip">⏱ ' + escapeHtml(d.readTime || '~1 min') + '</span>' +
       '</div>' +
       '<div class="ed-title">' + escapeHtml(d.title || '') + '</div>' +
-      '<div class="ed-sub">' + escapeHtml(d.subtitle || '') + '</div>' +
-      (d.paragraphs || []).map((p, idx) =>
-        '<div class="ed-para' + (CM_STATE.readingSpot && idx === 0 ? ' spot' : '') + '">' + escapeHtml(p.target) + '</div>' +
-        (CM_STATE.readingShowPt ? '<div class="ed-pt">🇧🇷 ' + escapeHtml(p.pt) + '</div>' : '')
-      ).join('') +
+      '<div class="ed-sub">' + escapeHtml(d.subtitle || 'Leitura contínua — toque em qualquer trecho para ouvir com holofote') + '</div>' +
+      '<div class="ed-prose">' + spansHtml + '</div>' +
+      (CM_STATE.readingShowPt ? '<div class="ed-pt">🇧🇷 ' + escapeHtml(fullPt) + '</div>' : '') +
       '<div class="ed-choice-box">' +
-        '<div class="ed-kicker">🔀 VOCÊ DECIDE O RUMO DA HISTÓRIA</div>' +
-        '<div style="font-size:13.5px;font-weight:700">' + escapeHtml(d.choicePrompt || 'Escolha o caminho:') + '</div>' +
+        '<div class="ed-kicker">🔀 DESFECHO DO TEXTO</div>' +
         '<div class="ed-choice-grid">' +
-          '<button class="ed-choice-btn' + (CM_STATE.readingChoice === 'A' ? ' selected' : '') + '" onclick="CM_STATE.readingChoice=\'A\';CM_STATE.readingClozeOpen=false;cm_loadCurrentExBlock(false)">' +
-            '<div style="font-size:10px;opacity:.8;font-weight:800">OPÇÃO A</div><div style="font-weight:800;margin:3px 0">' + escapeHtml(d.optionA && d.optionA.label) + '</div><div style="font-size:11.5px;opacity:.85">' + escapeHtml(d.optionA && d.optionA.pt) + '</div>' +
-          '</button>' +
-          '<button class="ed-choice-btn' + (CM_STATE.readingChoice === 'B' ? ' selected' : '') + '" onclick="CM_STATE.readingChoice=\'B\';CM_STATE.readingClozeOpen=false;cm_loadCurrentExBlock(false)">' +
-            '<div style="font-size:10px;opacity:.8;font-weight:800">OPÇÃO B</div><div style="font-weight:800;margin:3px 0">' + escapeHtml(d.optionB && d.optionB.label) + '</div><div style="font-size:11.5px;opacity:.85">' + escapeHtml(d.optionB && d.optionB.pt) + '</div>' +
-          '</button>' +
+          '<button class="ed-choice-btn' + (CM_STATE.readingChoice === 'A' ? ' selected' : '') + '" onclick="CM_STATE.readingChoice=\'A\';cm_renderReadingBlock(CM_STATE.readingCache[\'' + code + '\'],\'' + code + '\')"><b>Opção A:</b> ' + escapeHtml(d.optionA && d.optionA.label) + '</button>' +
+          '<button class="ed-choice-btn' + (CM_STATE.readingChoice === 'B' ? ' selected' : '') + '" onclick="CM_STATE.readingChoice=\'B\';cm_renderReadingBlock(CM_STATE.readingCache[\'' + code + '\'],\'' + code + '\')"><b>Opção B:</b> ' + escapeHtml(d.optionB && d.optionB.label) + '</button>' +
         '</div>' +
       '</div>' +
-      (chosen ? ('<div class="ed-para">' + escapeHtml(chosen.endingTarget) + '</div>' + (CM_STATE.readingShowPt ? '<div class="ed-pt">🇧🇷 ' + escapeHtml(chosen.endingPt) + '</div>' : '')) : '') +
-      (d.clozeAnswer ? '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><span style="font-size:12.5px;color:var(--muted)">Palavra-chave: <b>' + (CM_STATE.readingClozeOpen ? escapeHtml(d.clozeAnswer) : '[ ____ ? ]') + '</b></span><button class="ed-btn" onclick="CM_STATE.readingClozeOpen=!CM_STATE.readingClozeOpen;cm_loadCurrentExBlock(false)">' + (CM_STATE.readingClozeOpen ? '🙈 Ocultar' : '👁️ Revelar chave') + '</button></div>' : '') +
+      '<div class="ed-gate-card">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px">' +
+          '<b style="font-size:13.5px">🔐 Trava da Leitura (acima de 85% para avançar)</b>' +
+          '<span class="ed-gate-status ' + (unlocked ? 'unlocked' : 'locked') + '">' + (unlocked ? '🔓 Liberado (' + pct + '%)' : '🔒 ' + pct + '% / >85%') + '</span>' +
+        '</div>' +
+        checks.map((c, qi) =>
+          '<div style="display:flex;flex-direction:column;gap:6px">' +
+            '<div style="font-size:13px;font-weight:700">' + (qi + 1) + '. ' + escapeHtml(c.q) + '</div>' +
+            '<div class="ex-opts">' +
+              (c.options || []).map((opt, oi) => {
+                const picked = answers[qi] === oi;
+                const cls = picked ? (oi === c.answerIdx ? 'chosen-ok' : 'chosen-err') : '';
+                return '<button class="ex-opt-btn ' + cls + '" onclick="cm_answerReadingGate(\'' + code + '\',' + qi + ',' + oi + ')">' + escapeHtml(opt) + '</button>';
+              }).join('') +
+            '</div>' +
+          '</div>'
+        ).join('') +
+        '<button class="ed-btn ' + (unlocked ? 'primary' : '') + '" onclick="cm_advanceAfterReading()">' + (unlocked ? '➡️ Avançar para Próxima Lição' : '🔒 Bloqueado (faça > 85% na leitura)') + '</button>' +
+      '</div>' +
     '</div>';
 }
 
@@ -666,8 +856,8 @@ function cm_renderBoletim() {
     '</div>' +
 
     '<div class="bol-card">' +
-      '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px"><b style="font-size:13.5px">🗺️ Mapa das 100 Lições (L001–L100)</b><span style="font-size:11px;color:var(--muted)">Toque para abrir o Raio-X</span></div>' +
-      '<div class="map100-grid">' + (d.lessonsMap100 || []).map(cell => '<button class="m100-cell ' + cell.status + '" onclick="cm_inspectBoletimLesson(\'' + cell.code + '\')">' + cell.num + '</button>').join('') + '</div>' +
+      '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px"><b style="font-size:13px">🗺️ Mapa das 100 Lições (L001–L100)</b><span style="font-size:10.5px;color:var(--muted)">Role o mapa • Toque p/ Raio-X</span></div>' +
+      '<div class="map100-scroll"><div class="map100-grid">' + (d.lessonsMap100 || []).map(cell => '<button class="m100-cell ' + cell.status + '" onclick="cm_inspectBoletimLesson(\'' + cell.code + '\')">' + cell.num + '</button>').join('') + '</div></div>' +
     '</div>' +
 
     '<div class="bol-card">' +
