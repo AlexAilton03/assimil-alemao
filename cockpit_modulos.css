@@ -592,4 +592,32 @@
     grid-template-columns: repeat(5, 1fr);
   }
 }
+/* BLOCO 6 — PREENCHIMENTO TOTAL DA TELA NO TABLET */
+@media (min-width: 600px) {
+  #viewExercises .ex-body {
+    display: flex;
+    flex-direction: column;
+  }
+  #viewExercises .ed-card {
+    flex: 1;
+    justify-content: space-between;
+    padding: 20px 22px;
+    gap: 16px;
+  }
+  #viewExercises .ed-prose {
+    flex: 1;
+    min-height: 220px;
+    font-size: 20px;
+    line-height: 1.95;
+    padding: 20px 22px;
+    display: flex;
+    flex-wrap: wrap;
+    align-content: center;
+    gap: 4px 0;
+  }
+  #viewExercises .ed-pt {
+    font-size: 14.5px;
+    padding: 12px 14px;
+  }
+}
 /* === FIM DO ARQUIVO cockpit_modulos.css === */
