@@ -266,6 +266,39 @@
   color: var(--muted);
   line-height: 1.45;
 }
+.ed-prose {
+  font-size: 17px;
+  line-height: 1.85;
+  font-family: Georgia, "Times New Roman", serif;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+}
+.ed-span {
+  cursor: pointer;
+  padding: 2px 3px;
+  border-radius: 6px;
+  transition: background 0.18s, color 0.18s, box-shadow 0.18s;
+}
+.ed-span.spot-idle { background: var(--amber-soft); }
+.ed-span.active-spot {
+  background: var(--amber);
+  color: #0b1120;
+  font-weight: 700;
+  box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.35);
+}
+.ed-gate-card {
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 14px;
+  background: var(--surface-2);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.ed-gate-status.locked { color: var(--red); font-weight: 800; }
+.ed-gate-status.unlocked { color: var(--green); font-weight: 800; }
 .ed-choice-box {
   border: 1px solid var(--accent);
   background: var(--accent-soft);
@@ -460,6 +493,11 @@
   flex-direction: column;
   background: var(--surface-2);
 }
+.map100-scroll {
+  max-height: 122px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
 .map100-grid { display: grid; grid-template-columns: repeat(10, 1fr); gap: 4px; }
 .m100-cell {
   height: 28px;
@@ -474,6 +512,44 @@
 .m100-cell.done { background: var(--green); border-color: var(--green); color: #fff; }
 .m100-cell.progress { background: var(--accent); border-color: var(--accent); color: #fff; }
 .srs-thermo { display: flex; height: 10px; border-radius: 99px; overflow: hidden; background: var(--surface-2); }
+
+/* Compactação Boletim — Jornada Macro na primeira tela do tablet */
+#viewBoletim .bol-body {
+  gap: 7px !important;
+  padding: 8px 10px !important;
+}
+#viewBoletim .bol-card {
+  padding: 9px 11px !important;
+  gap: 5px !important;
+  border-radius: 12px !important;
+}
+#viewBoletim .kpi-grid-3,
+#viewBoletim .kpi-grid-2 {
+  gap: 6px !important;
+}
+#viewBoletim .kpi-box {
+  padding: 8px 10px !important;
+  gap: 3px !important;
+  border-radius: 11px !important;
+}
+#viewBoletim .kpi-val {
+  font-size: 16px !important;
+  line-height: 1.15 !important;
+}
+#viewBoletim .kpi-bar { height: 5px !important; }
+#viewBoletim .blk-chart { padding-top: 4px !important; gap: 6px !important; }
+#viewBoletim .blk-col { padding: 3px 2px !important; gap: 2px !important; }
+#viewBoletim .blk-stack {
+  width: 28px !important;
+  height: 62px !important;
+  border-radius: 6px !important;
+}
+#viewBoletim .map100-grid { gap: 3px !important; }
+#viewBoletim .m100-cell {
+  height: 23px !important;
+  font-size: 10px !important;
+  border-radius: 5px !important;
+}
 
 /* RESPONSIVIDADE TABLET / CELULAR (SEM BOTÕES DE SIMULAÇÃO) */
 @media (min-width: 600px) {
@@ -496,6 +572,12 @@
     width: 100%;
     align-self: center;
   }
+  #viewBoletim .kpi-val { font-size: 18px !important; }
+  #viewBoletim .blk-stack {
+    height: 72px !important;
+    width: 32px !important;
+  }
+  #viewBoletim .map100-scroll { max-height: 138px; }
 }
 
 @media (max-width: 599px) {
