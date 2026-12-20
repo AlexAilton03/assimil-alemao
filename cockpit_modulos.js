@@ -913,6 +913,8 @@ function cm_renderBoletim() {
 
   if (CM_STATE.boletimTab === 'lesson') {
     const f = d.lessonFocus || {};
+    const domNum = parseFloat(String(f.avgDomain || '0').replace(',', '.')) || 0;
+    const domColor = domNum <= 3 ? 'var(--red)' : (domNum >= 4 ? 'var(--green)' : 'var(--amber)');
     body.innerHTML =
       '<div class="bol-card">' +
         '<div style="display:flex;justify-content:space-between;align-items:center">' +
@@ -920,7 +922,7 @@ function cm_renderBoletim() {
           '<button class="ed-btn primary" onclick="cm_returnHome()">Estudar ' + escapeHtml(f.code || '') + '</button>' +
         '</div>' +
         '<div class="kpi-grid-2">' +
-          '<div class="kpi-box"><span style="font-size:11.5px;color:var(--muted)">Média de Domínio (1–5)</span><div class="kpi-val">' + escapeHtml(f.avgDomain || '0,00') + '</div><small style="color:var(--muted)">Alvo ≥ 4,00</small></div>' +
+          '<div class="kpi-box"><span style="font-size:11.5px;color:var(--muted)">Média de Domínio (1–5)</span><div class="kpi-val" style="color:' + domColor + '">' + escapeHtml(f.avgDomain || '0,00') + '</div><small style="color:var(--muted)">Alvo ≥ 4,00</small></div>' +
           '<div class="kpi-box"><span style="font-size:11.5px;color:var(--muted)">% Domínio Auditivo</span><div class="kpi-val" style="color:var(--green)">' + Number(f.audioMasteryPct || 0).toFixed(1).replace('.', ',') + '%</div><small style="color:var(--muted)">Meta ≥ 90%</small></div>' +
           '<div class="kpi-box"><span style="font-size:11.5px;color:var(--muted)">Tokens vs. Types</span><div class="kpi-val">' + (f.tokens || 0) + ' / ' + (f.types || 0) + '</div><small style="color:var(--muted)">Palavras corridas / únicas</small></div>' +
           '<div class="kpi-box"><span style="font-size:11.5px;color:var(--muted)">Revisões Pendentes (SRS)</span><div class="kpi-val">' + (f.srsPending || 0) + '</div><small style="color:var(--muted)">Fila global atual</small></div>' +
