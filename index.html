@@ -193,7 +193,7 @@
       overflow-y: auto;
     }
 
-    /* TRIO DE ATALHOS NO TOPO: TUTOR IA + LADO B + CINEMA */
+    /* TRIO DE ATALHOS NO TOPO: TUTOR IA + PODCAST & CANÇÃO + CINEMA */
     .hero-grid {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
@@ -1102,7 +1102,7 @@
       flex-shrink: 0;
     }
 
-    /* ==================== VIEW 3: LADO B (PODCASTS & CANÇÕES) ==================== */
+    /* ==================== VIEW 3: PODCAST & CANÇÃO ==================== */
     .lb-head-title {
       font-size: 13.5px;
       font-weight: 800;
@@ -2041,7 +2041,7 @@
       .mic-btn, .chat-input, .send-btn { height: 48px; font-size: 15px; }
       .mic-btn, .send-btn { width: 52px; font-size: 20px; }
 
-      /* Lado B no Tablet (2 colunas) */
+      /* Podcast & Canção no Tablet (2 colunas) */
       .lb-head-title, .cin-head-title { font-size: 16px; }
       .lb-stats { padding: 12px 18px 0; gap: 12px; }
       .lb-stat-card { padding: 12px 16px; font-size: 14px; }
@@ -2104,7 +2104,7 @@
       </div>
 
       <div class="sat-body">
-        <!-- 3 CARDS NO TOPO: TUTOR IA + LADO B + CINEMA -->
+        <!-- 3 CARDS NO TOPO: TUTOR IA + PODCAST & CANÇÃO + CINEMA -->
         <div class="hero-grid">
           <div class="hero-card tutor-banner" onclick="openTutorView()">
             <div class="hero-head">
@@ -2117,7 +2117,7 @@
           <div class="hero-card ladob-banner" onclick="openLadoBView()">
             <div class="hero-head">
               <div class="ladob-ico">🎧</div>
-              <div class="tutor-title">Lado B</div>
+              <div class="tutor-title">Podcast &amp; Canção</div>
             </div>
             <div class="tutor-sub" id="ladoBBannerSub">Podcasts &amp; Canções</div>
           </div>
@@ -2184,7 +2184,7 @@
 
           <div id="phraseZone" class="phrase-zone">
             <div id="ipaText" class="ipa-text is-hidden"></div>
-            <div id="deText" class="de-text">Carregando...</div>
+            <div id="deText" class="de-text">CARREGANDO...</div>
             <div id="ptText" class="pt-text">Aguarde um instante</div>
             <div class="eq-wrap">
               <div id="eqBars" class="eq-bars"><span></span><span></span><span></span><span></span></div>
@@ -2267,11 +2267,11 @@
       </div>
     </div>
 
-    <!-- ==================== VIEW 3: LADO B (PODCASTS & CANÇÕES) ==================== -->
+    <!-- ==================== VIEW 3: PODCAST & CANÇÃO ==================== -->
     <div id="viewLadoB" class="view">
       <div class="tutor-top">
         <button class="t-back" onclick="closeLadoBView()">← Saturação</button>
-        <div class="lb-head-title">🎧 Lado B • Alemão</div>
+        <div class="lb-head-title">🎧 Podcast &amp; Canção • Alemão</div>
         <div style="display:flex;gap:5px;">
           <button class="t-back" id="btnLbRefresh" onclick="loadLadoBFromSheet(true)">🔄</button>
           <button class="t-back" id="btnTheme3" onclick="toggleTheme()">☀️</button>
@@ -2294,7 +2294,7 @@
       </div>
 
       <div id="lbList" class="lb-list">
-        <div class="lb-empty">Carregando catálogo Lado B (L001–L050)...</div>
+        <div class="lb-empty">Carregando catálogo Podcast &amp; Canção (L001–L050)...</div>
       </div>
 
       <div class="lb-player-dock">
@@ -2536,7 +2536,7 @@
       audioChunks: [],
       isRec: false,
 
-      // Lado B (Podcasts & Canções) + Cinema (YouTube)
+      // Podcast & Canção + Cinema (YouTube)
       lbLoaded: false,
       lbConfigured: true,
       lbItems: [],
@@ -2657,7 +2657,7 @@
           const ico = STATE.lbCurrent.type === 'music' ? '🎵 Canção' : '🎙️ Podcast';
           title = STATE.lbCurrent.code + ' • ' + (STATE.lbCurrent.title || ico);
           artist = ico + ' • Assimil Alemão';
-          album = 'Lado B';
+          album = 'Podcast & Canção';
         } else {
           const l = currentLesson();
           const p = currentPhrase();
@@ -2777,7 +2777,6 @@
       syncRecButton();
       setInterval(tickClocks, 1000);
       loadFromSheet();
-      // Pré-carrega catálogo Lado B / Cinema em segundo plano sem travar a tela principal
       setTimeout(() => loadLadoBFromSheet(false), 600);
     });
 
@@ -3763,7 +3762,7 @@
         .am_logExposureTime(l ? l.code : 'L001', Math.max(15, STATE.totalSeconds), startTime);
     }
 
-    /* ===== LADO B (PODCASTS & CANÇÕES — L001 A L050) ===== */
+    /* ===== PODCAST & CANÇÃO (L001 A L050) ===== */
     function hideAllViews() {
       ['viewSat', 'viewTutor', 'viewLadoB', 'viewCinema'].forEach(id => {
         const el = document.getElementById(id);
@@ -3814,13 +3813,13 @@
           if (document.getElementById('viewCinema').classList.contains('active')) {
             renderCinemaStage();
           }
-          if (forceToast) showToast('Catálogo Lado B & Cinema atualizado!');
+          if (forceToast) showToast('Catálogo Podcast & Canção / Cinema atualizado!');
         })
         .withFailureHandler(err => {
           if (refBtn) refBtn.textContent = '🔄';
           if (cinRef) cinRef.textContent = '🔄';
           if (listEl) {
-            listEl.innerHTML = '<div class="lb-empty">⚠️ Não foi possível carregar o Lado B:<br>' + escapeHtml(err.message) + '</div>';
+            listEl.innerHTML = '<div class="lb-empty">⚠️ Não foi possível carregar Podcast &amp; Canção:<br>' + escapeHtml(err.message) + '</div>';
           }
         })
         .am_getLadoBData();
@@ -3881,7 +3880,7 @@
           'Cole abaixo o link da sua planilha de Exercícios de Alemão (onde está a aba <b>3_Lado_B_Midia</b>) para conectar agora mesmo:' +
           '<div class="lb-setup-box">' +
           '<input id="lbSheetLinkInput" class="lb-search" placeholder="https://docs.google.com/spreadsheets/d/..." />' +
-          '<button class="m-btn primary" onclick="linkExerciciosSheetFromApp()">🔗 Conectar Planilha Lado B</button>' +
+          '<button class="m-btn primary" onclick="linkExerciciosSheetFromApp()">🔗 Conectar Planilha</button>' +
           '</div>' +
           '</div>';
         return;
@@ -4004,7 +4003,7 @@
         })
         .withFailureHandler(err => {
           STATE.lbLoadingKey = '';
-          showToast('Erro Drive Lado B: ' + err.message);
+          showToast('Erro Drive Podcast & Canção: ' + err.message);
           renderLadoBList();
           syncLadoBMiniPlayer();
         })
@@ -4115,7 +4114,7 @@
       STATE.lbLoop = !STATE.lbLoop;
       if (STATE.lbAudioEl) STATE.lbAudioEl.loop = STATE.lbLoop;
       document.getElementById('lbBtnLoop').classList.toggle('on', STATE.lbLoop);
-      showToast(STATE.lbLoop ? 'Loop da faixa Lado B ativado!' : 'Loop da faixa Lado B desativado.');
+      showToast(STATE.lbLoop ? 'Loop da faixa ativado!' : 'Loop da faixa desativado.');
     }
 
     function toggleCurrentLadoBHeard() {
@@ -5382,8 +5381,8 @@
       toastTimer = setTimeout(() => t.classList.remove('show'), 5000);
     }
   </script>
-<link rel="stylesheet" href="cockpit_modulos.css" />
-  <script src="cockpit_modulos.js"></script>
-</body>  
+  <link rel="stylesheet" href="cockpit_modulos.css?v=4.1" />
+  <script src="cockpit_modulos.js?v=4.1"></script>
+</body>
 </html>
-<!-- === FIM DO ARQUIVO index.html === -->
+<!-- === FIM DO ARQUIVO index.html (ALEMÃO V4.1) === -->
