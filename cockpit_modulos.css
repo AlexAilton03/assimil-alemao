@@ -624,4 +624,9 @@
     padding: 12px 14px;
   }
 }
+.ed-btn.on {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+}
 /* === FIM DO ARQUIVO cockpit_modulos.css === */
