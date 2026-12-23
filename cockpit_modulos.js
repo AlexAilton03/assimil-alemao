@@ -615,14 +615,14 @@ function cm_patStop(keepFlags) {
   if ('speechSynthesis' in window) {
     try { window.speechSynthesis.cancel(); } catch (e) {}
   }
-  if (!keepFlags) {
-    CM_STATE.patternLoop = false;
-    CM_STATE.patternMarathon = false;
-    CM_STATE.patternRepCount = 0;
-    CM_STATE.patternStatus = 'Pronto';
-  }
-}
-
+if (!keepFlags) {
+      CM_STATE.patternLoop = false;
+      CM_STATE.patternMarathon = false;
+      CM_STATE.patternRepCount = 0;
+      CM_STATE.patternStatus = 'Pronto';
+      CM_STATE.patternBasePlaying = false;
+    }
+  
 function cm_stopReadingAudio() {
   cm_clearAutoNext();
   cm_stopB5Mic();
