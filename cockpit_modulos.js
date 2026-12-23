@@ -1,13 +1,16 @@
 /* ============================================================================
- * COCKPIT MODULOS JS — ASSIMIL ALEMÃO (V5.4)
+ * COCKPIT MODULOS JS — ASSIMIL ALEMÃO (V5.6)
  * Blocos 1–5: 5 mecânicas interativas independentes da planilha (5 itens/bloco)
  * com trava gamificada (🔒 ≥ 85%) salva localmente no aparelho +
- * ergonomia touch tablet (dedo grande) nos Blocos 1–5 +
+ * Bloco 4 (Memória Auditiva) sem punição por erros: libera o Bloco 5 somente
+ * quando todos os pares forem alinhados (100%) + ergonomia touch tablet +
  * Bloco 3 sem pegadinha de pontuação + barra 1–5 + histórico compacto.
  * Bloco 6: Leitura Editorial em TEXTO CORRIDO contínuo + Holofote + Neural + Trava.
  * Bloco 7: Gramática Editorial (sub-abas Explicação + Praticar tira-gosto).
  * Pílula dedicada: ✍️ Treino Gramática (10 questões dinâmicas e renováveis).
+ * Pílula dedicada: 🔁 Padrões & Looping (2 frases da lição × 5 = 10 com looping).
  * Barra automática de 10s (com pausa) pós-resposta nos Blocos 1,2,3,5,7 e Treino.
+ * Som "pim" reforçado + Efeito Festa Colorida (estrelinhas + confetes/balões).
  * Bloco 8: 🎮 Desafio Interativo (8 mecânicas) + SRS Geral + Boletim Geral.
  * ============================================================================ */
 
@@ -25,6 +28,17 @@ const CM_STATE = {
   grammarSubIdx: 0,
   drillCache: {},
   drillState: {},
+
+  // Pílula dedicada: Padrões & Looping (2 × 5 = 10)
+  patternCache: {},
+  patternActiveIdx: 0,
+  patternShowPt: true,
+  patternSpeed: 1.0,
+  patternLoop: false,
+  patternMarathon: false,
+  patternRepCount: 0,
+  patternStatus: 'Pronto',
+
   srsGlobalFilter: 'due',
   boletimData: null,
   boletimTab: 'macro',
@@ -62,6 +76,13 @@ const CM_READ_AUDIO = {
   cache: {}
 };
 
+const CM_PAT_AUDIO = {
+  el: null,
+  timer: null,
+  playing: false,
+  token: 0
+};
+
 const CM_AUTO_NEXT = {
   timer: null,
   elapsedMs: 0,
@@ -71,7 +92,121 @@ const CM_AUTO_NEXT = {
   key: ''
 };
 
-/* ===== MOTOR DA BARRINHA AUTOMÁTICA DE 10 SEGUNDOS (V5.4) ===== */
+const CM_FX = {
+  lastX: null,
+  lastY: null
+};
+
+/* ===== MOTOR VISUAL FESTA COLORIDA (ESTRELINHAS + BALÕES + CONFETES) ===== */
+function cm_ensureFxLayer() {
+  let layer = document.getElementById('cmFxLayer');
+  if (!layer) {
+    layer = document.createElement('div');
+    layer.id = 'cmFxLayer';
+    layer.className = 'cm-fx-layer';
+    document.body.appendChild(layer);
+  }
+  return layer;
+}
+
+function cm_fxBurstOk(x, y) {
+  try {
+    const layer = cm_ensureFxLayer();
+    const cx = typeof x === 'number' ? x : (CM_FX.lastX !== null ? CM_FX.lastX : Math.round(window.innerWidth * 0.5));
+    const cy = typeof y === 'number' ? y : (CM_FX.lastY !== null ? CM_FX.lastY : Math.round(window.innerHeight * 0.42));
+    const icons = ['⭐', '✨', '🌟', '💫', '🎉'];
+    const colors = ['#facc15', '#34d399', '#38bdf8', '#f472b6', '#a78bfa', '#fb923c'];
+
+    for (let i = 0; i < 12; i++) {
+      const el = document.createElement('span');
+      const isChip = i >= 7;
+      el.className = isChip ? 'cm-fx-chip' : 'cm-fx-star';
+      if (isChip) {
+        el.style.background = colors[i % colors.length];
+      } else {
+        el.textContent = icons[i % icons.length];
+      }
+      const angle = (Math.PI * 2 * i) / 12 + (Math.random() - 0.5) * 0.35;
+      const dist = 48 + Math.random() * 68;
+      const dx = Math.round(Math.cos(angle) * dist);
+      const dy = Math.round(Math.sin(angle) * dist - 26);
+      const rot = Math.round((Math.random() - 0.5) * 320);
+
+      el.style.left = cx + 'px';
+      el.style.top = cy + 'px';
+      el.style.setProperty('--dx', dx + 'px');
+      el.style.setProperty('--dy', dy + 'px');
+      el.style.setProperty('--rot', rot + 'deg');
+      layer.appendChild(el);
+      setTimeout(() => { if (el.parentNode) el.parentNode.removeChild(el); }, 920);
+    }
+  } catch (e) {}
+}
+
+function cm_playFanfare() {
+  try {
+    ensureAudioCtx();
+    const ctx = STATE.audioCtx;
+    if (!ctx) return;
+    const playNotes = () => {
+      const notes = [523.25, 659.25, 783.99, 1046.5];
+      const base = ctx.currentTime + 0.14;
+      notes.forEach((freq, i) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        const t = base + i * 0.085;
+        osc.frequency.setValueAtTime(freq, t);
+        gain.gain.setValueAtTime(0.001, t);
+        gain.gain.exponentialRampToValueAtTime(0.18, t + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + (i === notes.length - 1 ? 0.38 : 0.16));
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(t);
+        osc.stop(t + 0.42);
+      });
+    };
+    if (ctx.state === 'suspended') {
+      ctx.resume().then(playNotes).catch(() => {});
+    } else {
+      playNotes();
+    }
+  } catch (e) {}
+}
+
+function cm_fxCelebrateBlock() {
+  cm_playFanfare();
+  try {
+    const layer = cm_ensureFxLayer();
+    const colors = ['#facc15', '#34d399', '#38bdf8', '#f472b6', '#a78bfa', '#fb923c', '#f87171'];
+    const balloons = ['🎈', '🎉', '⭐', '🎊'];
+
+    for (let i = 0; i < 34; i++) {
+      const conf = document.createElement('span');
+      conf.className = 'cm-fx-confetti';
+      conf.style.left = (4 + Math.random() * 92) + 'vw';
+      conf.style.background = colors[i % colors.length];
+      conf.style.animationDelay = (Math.random() * 0.35).toFixed(2) + 's';
+      conf.style.animationDuration = (1.45 + Math.random() * 0.9).toFixed(2) + 's';
+      conf.style.setProperty('--sway', Math.round((Math.random() - 0.5) * 110) + 'px');
+      layer.appendChild(conf);
+      setTimeout(() => { if (conf.parentNode) conf.parentNode.removeChild(conf); }, 2500);
+    }
+
+    for (let b = 0; b < 8; b++) {
+      const bal = document.createElement('span');
+      bal.className = 'cm-fx-balloon';
+      bal.textContent = balloons[b % balloons.length];
+      bal.style.left = (8 + b * 11.5 + (Math.random() * 4 - 2)) + 'vw';
+      bal.style.animationDelay = (Math.random() * 0.35).toFixed(2) + 's';
+      bal.style.animationDuration = (1.75 + Math.random() * 0.65).toFixed(2) + 's';
+      layer.appendChild(bal);
+      setTimeout(() => { if (bal.parentNode) bal.parentNode.removeChild(bal); }, 2600);
+    }
+  } catch (e) {}
+}
+
+/* ===== MOTOR DA BARRINHA AUTOMÁTICA DE 10 SEGUNDOS (V5.4+) ===== */
 function cm_clearAutoNext() {
   if (CM_AUTO_NEXT.timer) {
     clearInterval(CM_AUTO_NEXT.timer);
@@ -136,6 +271,13 @@ function cm_toggleAutoNextPause() {
 }
 
 (function cm_bootstrap() {
+  document.addEventListener('pointerdown', (e) => {
+    if (e && typeof e.clientX === 'number' && typeof e.clientY === 'number') {
+      CM_FX.lastX = e.clientX;
+      CM_FX.lastY = e.clientY;
+    }
+  }, { passive: true });
+
   const tutorSub = document.getElementById('tutorBannerSub');
   if (tutorSub) tutorSub.textContent = 'Gemini + trava';
 
@@ -178,6 +320,7 @@ function cm_toggleAutoNextPause() {
           '<button class="blk-pill" data-b="6" onclick="cm_selectExBlock(6)">Bloco 6 • 📖 Leitura</button>' +
           '<button class="blk-pill" data-b="7" onclick="cm_selectExBlock(7)">Bloco 7 • 📘 Gramática</button>' +
           '<button class="blk-pill drill-pill" data-b="9" onclick="cm_selectExBlock(9)">✍️ Treino Gramática</button>' +
+          '<button class="blk-pill pattern-pill" data-b="10" onclick="cm_selectExBlock(10)">🔁 Padrões & Looping</button>' +
           '<button class="blk-pill challenge-pill" data-b="8" onclick="cm_selectExBlock(8)">🎮 Desafio Interativo</button>' +
         '</div>' +
         '<div id="exBody" class="ex-body"></div>' +
@@ -274,8 +417,11 @@ function cm_saveBlockResult(code, blockNum, pct) {
   };
   localStorage.setItem(cm_getLocalProgKey(code), JSON.stringify(prog));
   cm_renderExStrip();
-  if (!prevPassed && passed && blockNum < 6) {
-    showToast('🔓 Parabéns! ' + pct + '% — Bloco ' + (blockNum + 1) + ' desbloqueado!');
+  if (passed) {
+    cm_fxCelebrateBlock();
+    if (!prevPassed && blockNum < 6) {
+      showToast('🔓 Parabéns! ' + pct + '% — Bloco ' + (blockNum + 1) + ' desbloqueado!');
+    }
   }
 }
 
@@ -283,6 +429,7 @@ function cm_resetLocalBlocks() {
   const l = currentLesson(), code = l ? l.code : 'L001';
   if (!confirm('Zerar o progresso local dos Blocos 1–5 de ' + code + ' para treinar do zero?')) return;
   cm_clearAutoNext();
+  cm_patStop();
   localStorage.removeItem(cm_getLocalProgKey(code));
   CM_STATE.b1 = CM_STATE.b2 = CM_STATE.b3 = CM_STATE.b4 = CM_STATE.b5 = null;
   CM_STATE.exBlock = 1;
@@ -338,20 +485,30 @@ function cm_renderRoundHistory(stateObj, getLabelFn) {
   );
 }
 
-/* ===== UTILITÁRIOS DE SOM, ÁUDIO REAL DA LIÇÃO E FALA ===== */
+/* ===== UTILITÁRIOS DE SOM ("PIM" REFORÇADO + ESTRELINHAS), ÁUDIO E FALA ===== */
 function cm_playFxTone(ok) {
+  if (ok) cm_fxBurstOk();
   try {
     ensureAudioCtx();
-    const ctx = STATE.audioCtx, now = ctx.currentTime;
-    const osc = ctx.createOscillator(), gain = ctx.createGain();
-    osc.type = ok ? 'sine' : 'triangle';
-    osc.frequency.setValueAtTime(ok ? 740 : 240, now);
-    osc.frequency.exponentialRampToValueAtTime(ok ? 1040 : 175, now + (ok ? 0.08 : 0.14));
-    gain.gain.setValueAtTime(0.001, now);
-    gain.gain.exponentialRampToValueAtTime(0.14, now + 0.02);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + (ok ? 0.18 : 0.22));
-    osc.connect(gain); gain.connect(ctx.destination);
-    osc.start(now); osc.stop(now + 0.24);
+    const ctx = STATE.audioCtx;
+    if (!ctx) return;
+    const fire = () => {
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator(), gain = ctx.createGain();
+      osc.type = ok ? 'sine' : 'triangle';
+      osc.frequency.setValueAtTime(ok ? 740 : 240, now);
+      osc.frequency.exponentialRampToValueAtTime(ok ? 1040 : 175, now + (ok ? 0.08 : 0.14));
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.exponentialRampToValueAtTime(ok ? 0.22 : 0.16, now + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + (ok ? 0.18 : 0.22));
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.start(now); osc.stop(now + 0.24);
+    };
+    if (ctx.state === 'suspended') {
+      ctx.resume().then(fire).catch(() => {});
+    } else {
+      fire();
+    }
   } catch (e) {}
 }
 
@@ -441,9 +598,35 @@ function cm_stopB5Mic() {
   CM_STATE.b5Listening = false;
 }
 
+function cm_patStop(keepFlags) {
+  CM_PAT_AUDIO.token++;
+  CM_PAT_AUDIO.playing = false;
+  if (CM_PAT_AUDIO.timer) {
+    clearTimeout(CM_PAT_AUDIO.timer);
+    CM_PAT_AUDIO.timer = null;
+  }
+  if (CM_PAT_AUDIO.el) {
+    try {
+      CM_PAT_AUDIO.el.onended = null;
+      CM_PAT_AUDIO.el.onerror = null;
+      CM_PAT_AUDIO.el.pause();
+    } catch (e) {}
+  }
+  if ('speechSynthesis' in window) {
+    try { window.speechSynthesis.cancel(); } catch (e) {}
+  }
+  if (!keepFlags) {
+    CM_STATE.patternLoop = false;
+    CM_STATE.patternMarathon = false;
+    CM_STATE.patternRepCount = 0;
+    CM_STATE.patternStatus = 'Pronto';
+  }
+}
+
 function cm_stopReadingAudio() {
   cm_clearAutoNext();
   cm_stopB5Mic();
+  cm_patStop();
   CM_READ_AUDIO.token++;
   CM_READ_AUDIO.playing = false;
   clearTimeout(CM_STATE.clipStopTimer);
@@ -530,7 +713,7 @@ function cm_fetchReadingSegment(text) {
   return prom;
 }
 
-function cm_speakReadingFallback(text, onDone) {
+function cm_speakReadingFallback(text, onDone, rate) {
   if (!('speechSynthesis' in window)) {
     if (typeof onDone === 'function') onDone();
     return;
@@ -539,7 +722,7 @@ function cm_speakReadingFallback(text, onDone) {
     window.speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(String(text || '').trim());
     u.lang = 'de-DE';
-    u.rate = 0.94;
+    u.rate = rate || 0.94;
     if (typeof pickBestGermanVoice === 'function') {
       const v = pickBestGermanVoice();
       if (v) u.voice = v;
@@ -667,9 +850,9 @@ function cm_copyLastTutorPrompt() {
     .catch(() => {});
 }
 
-/* ===== CARD 4: EXERCÍCIOS (BLOCOS 1–5 + 6 LEITURA + 7 GRAMÁTICA + 9 TREINO + 8 DESAFIO) ===== */
+/* ===== CARD 4: EXERCÍCIOS (BLOCOS 1–5 + 6 LEITURA + 7 GRAMÁTICA + 9 TREINO + 10 PADRÕES + 8 DESAFIO) ===== */
 function cm_isExBlockUnlocked(b) {
-  if (b === 1 || b === 7 || b === 8 || b === 9) return true;
+  if (b === 1 || b === 7 || b === 8 || b === 9 || b === 10) return true;
   const l = currentLesson(), code = l ? l.code : 'L001';
   const prog = cm_getLocalProgress(code);
   for (let prev = 1; prev < b; prev++) {
@@ -692,7 +875,11 @@ function cm_openExercisesView() {
 function cm_selectExBlock(b) {
   if (!cm_isExBlockUnlocked(b)) {
     cm_playFxTone(false);
-    showToast('🔒 Bloqueado! Faça ≥ 85% no Bloco ' + (b - 1) + ' para desbloquear o Bloco ' + b + '.');
+    if (b === 5) {
+      showToast('🔒 Bloqueado! Complete todos os pares do Bloco 4 (Memória) para desbloquear o Bloco 5.');
+    } else {
+      showToast('🔒 Bloqueado! Faça ≥ 85% no Bloco ' + (b - 1) + ' para desbloquear o Bloco ' + b + '.');
+    }
     return;
   }
   cm_stopReadingAudio();
@@ -713,6 +900,7 @@ function cm_renderExStrip() {
     6: 'Bloco 6 • 📖 Leitura',
     7: 'Bloco 7 • 📘 Gramática',
     9: '✍️ Treino Gramática',
+    10: '🔁 Padrões & Looping',
     8: '🎮 Desafio Interativo'
   };
   document.querySelectorAll('#exBlocksStrip .blk-pill').forEach(btn => {
@@ -734,6 +922,7 @@ function cm_renderExStrip() {
 
 function cm_loadCurrentExBlock(forceRefresh) {
   cm_clearAutoNext();
+  cm_patStop();
   const l = currentLesson(), code = l ? l.code : 'L001', body = document.getElementById('exBody');
   if (CM_STATE.exBlock === 1) { cm_renderBlock1(l, Boolean(forceRefresh)); return; }
   if (CM_STATE.exBlock === 2) { cm_renderBlock2(l, Boolean(forceRefresh)); return; }
@@ -790,6 +979,24 @@ function cm_loadCurrentExBlock(forceRefresh) {
         body.innerHTML = '<div class="lb-empty">⚠️ Erro no Treino de Gramática: ' + escapeHtml(err.message) + '</div>';
       })
       .am_getGrammarDrill(code, Boolean(forceRefresh));
+  } else if (CM_STATE.exBlock === 10) {
+    if (!forceRefresh && CM_STATE.patternCache[code]) {
+      cm_renderPatternBlock(CM_STATE.patternCache[code], code);
+      return;
+    }
+    body.innerHTML = '<div class="lb-empty">🔁 Montando 2 padrões reais × 5 variações (10 frases) da lição ' + escapeHtml(code) + '...</div>';
+    google.script.run
+      .withSuccessHandler(res => {
+        CM_STATE.patternCache[code] = res.data;
+        CM_STATE.patternActiveIdx = 0;
+        CM_STATE.patternRepCount = 0;
+        CM_STATE.patternStatus = res && res.cached ? 'Pronto (cache)' : 'Pronto';
+        cm_renderPatternBlock(res.data, code);
+      })
+      .withFailureHandler(err => {
+        body.innerHTML = '<div class="lb-empty">⚠️ Erro em Padrões & Looping: ' + escapeHtml(err.message) + '</div>';
+      })
+      .am_getPatternDrills(code, Boolean(forceRefresh));
   } else {
     cm_renderChallengeHub(Boolean(forceRefresh));
   }
@@ -1161,6 +1368,7 @@ function cm_b3Next() {
 
 /* ============================================================================
  * BLOCO 4 • 🃏 MEMÓRIA AUDITIVA (5 PARES = 10 CARTAS: ÁUDIO ↔ PT)
+ * Livre da regra de 85%: só libera o Bloco 5 ao alinhar TODOS os pares.
  * ============================================================================ */
 function cm_initBlock4(l) {
   const valid = (l.phrases || []).filter(p => getTargetText(p) && p.pt && p.pt !== '—');
@@ -1176,7 +1384,6 @@ function cm_initBlock4(l) {
     cards: cm_shuffleArray(cards),
     flipped: [],
     matched: {},
-    mistakes: 0,
     lock: false
   };
 }
@@ -1191,14 +1398,13 @@ function cm_renderBlock4(l, forceNew) {
   const st = CM_STATE.b4;
   const donePairs = Object.keys(st.matched).length;
   const allDone = donePairs === st.totalPairs && st.totalPairs > 0;
-  const pct = allDone ? Math.max(60, Math.round((st.totalPairs / (st.totalPairs + Math.max(0, st.mistakes - 2))) * 100)) : 0;
 
   body.innerHTML =
     '<div class="ch-card">' +
       '<div class="ch-head">' +
-        '<div><span class="ed-kicker">🃏 BLOCO 4 • MEMÓRIA AUDITIVA • ' + escapeHtml(l.code) + '</span><div style="font-size:15px;font-weight:800">Combine cada carta de 🔊 Áudio com sua tradução em 🇧🇷 Português</div></div>' +
+        '<div><span class="ed-kicker">🃏 BLOCO 4 • MEMÓRIA AUDITIVA • ' + escapeHtml(l.code) + '</span><div style="font-size:15px;font-weight:800">Combine cada carta de 🔊 Áudio com sua tradução em 🇧🇷 Português (feche todos os pares para liberar o Bloco 5)</div></div>' +
         '<div style="display:flex;gap:6px;align-items:center">' +
-          '<span class="chip ' + (allDone ? 'done-tag' : '') + '">' + donePairs + '/' + st.totalPairs + ' pares • Erros: ' + st.mistakes + '</span>' +
+          '<span class="chip ' + (allDone ? 'done-tag' : '') + '">' + donePairs + '/' + st.totalPairs + ' pares</span>' +
           '<button class="ed-btn" onclick="cm_renderBlock4(currentLesson(), true)">🔀 Nova rodada</button>' +
         '</div>' +
       '</div>' +
@@ -1213,8 +1419,8 @@ function cm_renderBlock4(l, forceNew) {
       '</div>' +
       (allDone ? (
         '<div class="ex-exp" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">' +
-          '<div><b>🎉 Memória completa! (' + pct + '%)</b> ' + (pct >= 85 ? 'Bloco 5 desbloqueado!' : 'Tente novamente com até 2 erros para bater ≥ 85%.') + '</div>' +
-          (pct >= 85 ? '<button class="ed-btn primary" onclick="cm_selectExBlock(5)">➡️ Ir para Bloco 5</button>' : '<button class="ed-btn primary" onclick="cm_renderBlock4(currentLesson(), true)">🔀 Tentar de novo</button>') +
+          '<div><b>🎉 Memória completa!</b> Todos os pares alinhados — Bloco 5 desbloqueado!</div>' +
+          '<button class="ed-btn primary" onclick="cm_selectExBlock(5)">➡️ Ir para Bloco 5</button>' +
         '</div>'
       ) : '') +
     '</div>';
@@ -1243,12 +1449,10 @@ function cm_b4Tap(ci) {
       st.flipped = [];
       cm_playFxTone(true);
       if (Object.keys(st.matched).length === st.totalPairs) {
-        const pct = Math.max(60, Math.round((st.totalPairs / (st.totalPairs + Math.max(0, st.mistakes - 2))) * 100));
-        cm_saveBlockResult(st.code, 4, pct);
+        cm_saveBlockResult(st.code, 4, 100);
       }
       cm_renderBlock4(currentLesson(), false);
     } else {
-      st.mistakes++;
       st.lock = true;
       cm_playFxTone(false);
       setTimeout(() => {
@@ -1341,6 +1545,7 @@ function cm_renderBlock5(l, forceNew) {
 
 function cm_b5ToggleMic() {
   cm_clearAutoNext();
+  try { ensureAudioCtx(); } catch (e) {}
   if (CM_STATE.b5Listening) { cm_stopB5Mic(); cm_renderBlock5(currentLesson(), false); return; }
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SR) { showToast('Reconhecimento de voz não suportado neste navegador.'); return; }
@@ -1406,6 +1611,283 @@ function cm_b5Next() {
     cm_saveBlockResult(l.code, 5, pct);
     cm_renderBlock5(l, false);
   }
+}
+
+/* ============================================================================
+ * PÍLULA DEDICADA • 🔁 PADRÕES & LOOPING (2 FRASES DA LIÇÃO × 5 = 10)
+ * ============================================================================ */
+function cm_getPatternFlatList(d) {
+  const flat = [];
+  if (!d || !Array.isArray(d.patterns)) return flat;
+  d.patterns.forEach((pat, pIdx) => {
+    (pat.variations || []).forEach((v, vIdx) => {
+      flat.push({
+        globalIdx: flat.length,
+        patternIdx: pIdx,
+        varIdx: vIdx,
+        pattern: pat,
+        v: v
+      });
+    });
+  });
+  return flat;
+}
+
+function cm_patUpdateStatusUi(text) {
+  CM_STATE.patternStatus = text;
+  const el = document.getElementById('patAudioStatus');
+  if (el) el.textContent = text;
+}
+
+function cm_patPlayFlatIndex(globalIdx, mode) {
+  const l = currentLesson(), code = l ? l.code : 'L001';
+  const d = CM_STATE.patternCache[code];
+  const flat = cm_getPatternFlatList(d);
+  if (!flat.length) return;
+
+  const safeIdx = ((Number(globalIdx) % flat.length) + flat.length) % flat.length;
+  CM_STATE.patternActiveIdx = safeIdx;
+
+  if (mode === 'loop') {
+    CM_STATE.patternLoop = true;
+    CM_STATE.patternMarathon = false;
+  } else if (mode === 'marathon') {
+    CM_STATE.patternLoop = false;
+    CM_STATE.patternMarathon = true;
+  } else if (mode === 'once') {
+    CM_STATE.patternLoop = false;
+    CM_STATE.patternMarathon = false;
+  }
+
+  cm_patStop(true);
+  const tok = ++CM_PAT_AUDIO.token;
+  CM_PAT_AUDIO.playing = true;
+  CM_STATE.patternRepCount = (mode === 'loop') ? (CM_STATE.patternRepCount + 1) : 1;
+
+  const item = flat[safeIdx];
+  const text = item.v.full;
+  const spd = CM_STATE.patternSpeed || 1.0;
+
+  // Pré-aquece o próximo áudio em paralelo para deixar a Maratona fluida
+  if (safeIdx + 1 < flat.length) cm_fetchReadingSegment(flat[safeIdx + 1].v.full);
+  if (safeIdx + 2 < flat.length) cm_fetchReadingSegment(flat[safeIdx + 2].v.full);
+
+  cm_renderPatternBlock(d, code);
+  cm_patUpdateStatusUi(CM_READ_AUDIO.cache[text] && CM_READ_AUDIO.cache[text].status === 'ready' ? '✨ Voz Neural' : '⏳ Carregando voz...');
+
+  const onAfterPlay = () => {
+    if (tok !== CM_PAT_AUDIO.token || !CM_PAT_AUDIO.playing) return;
+    if (CM_STATE.patternLoop) {
+      cm_patUpdateStatusUi('⏸ Pausa p/ repetir... (' + CM_STATE.patternRepCount + 'ª vez)');
+      CM_PAT_AUDIO.timer = setTimeout(() => {
+        if (tok === CM_PAT_AUDIO.token && CM_STATE.patternLoop) {
+          cm_patPlayFlatIndex(safeIdx, 'loop');
+        }
+      }, 1250);
+    } else if (CM_STATE.patternMarathon) {
+      if (safeIdx + 1 < flat.length) {
+        cm_patUpdateStatusUi('⏸ Próxima em 1,2s...');
+        CM_PAT_AUDIO.timer = setTimeout(() => {
+          if (tok === CM_PAT_AUDIO.token && CM_STATE.patternMarathon) {
+            cm_patPlayFlatIndex(safeIdx + 1, 'marathon');
+          }
+        }, 1250);
+      } else {
+        CM_PAT_AUDIO.playing = false;
+        CM_STATE.patternMarathon = false;
+        cm_patUpdateStatusUi('✅ Maratona 10 concluída!');
+        cm_fxCelebrateBlock();
+        cm_renderPatternBlock(d, code);
+      }
+    } else {
+      CM_PAT_AUDIO.playing = false;
+      cm_patUpdateStatusUi('Pronto');
+      cm_renderPatternBlock(d, code);
+    }
+  };
+
+  cm_fetchReadingSegment(text).then(url => {
+    if (tok !== CM_PAT_AUDIO.token || !CM_PAT_AUDIO.playing) return;
+
+    if (!url) {
+      cm_patUpdateStatusUi('🔊 Voz local' + (CM_STATE.patternLoop ? (' • ' + CM_STATE.patternRepCount + 'ª vez') : ''));
+      cm_speakReadingFallback(text, onAfterPlay, spd === 1.0 ? 0.94 : spd);
+      return;
+    }
+
+    cm_patUpdateStatusUi('✨ Ouvindo' + (CM_STATE.patternLoop ? (' • ' + CM_STATE.patternRepCount + 'ª vez') : (CM_STATE.patternMarathon ? (' • Maratona ' + (safeIdx + 1) + '/' + flat.length) : '')));
+    const el = CM_PAT_AUDIO.el || new Audio();
+    CM_PAT_AUDIO.el = el;
+    el.onended = onAfterPlay;
+    el.onerror = () => cm_speakReadingFallback(text, onAfterPlay, spd === 1.0 ? 0.94 : spd);
+    el.src = url;
+    try {
+      if (typeof applyPlaybackSpeed === 'function') applyPlaybackSpeed(el, spd);
+      else { el.playbackRate = spd; el.preservesPitch = true; }
+    } catch (e) {}
+    el.play().catch(() => cm_speakReadingFallback(text, onAfterPlay, spd === 1.0 ? 0.94 : spd));
+  });
+}
+
+function cm_patToggleLoop() {
+  const l = currentLesson(), code = l ? l.code : 'L001';
+  const d = CM_STATE.patternCache[code];
+  if (CM_STATE.patternLoop) {
+    cm_patStop();
+    cm_renderPatternBlock(d, code);
+  } else {
+    CM_STATE.patternRepCount = 0;
+    cm_patPlayFlatIndex(CM_STATE.patternActiveIdx, 'loop');
+  }
+}
+
+function cm_patToggleMarathon() {
+  const l = currentLesson(), code = l ? l.code : 'L001';
+  const d = CM_STATE.patternCache[code];
+  if (CM_STATE.patternMarathon) {
+    cm_patStop();
+    cm_renderPatternBlock(d, code);
+  } else {
+    cm_patPlayFlatIndex(0, 'marathon');
+  }
+}
+
+function cm_patStep(delta) {
+  const l = currentLesson(), code = l ? l.code : 'L001';
+  const d = CM_STATE.patternCache[code];
+  const flat = cm_getPatternFlatList(d);
+  if (!flat.length) return;
+  const nextIdx = ((CM_STATE.patternActiveIdx + delta) % flat.length + flat.length) % flat.length;
+  CM_STATE.patternRepCount = 0;
+  cm_patPlayFlatIndex(nextIdx, CM_STATE.patternLoop ? 'loop' : 'once');
+}
+
+function cm_patSetSpeed(spd) {
+  CM_STATE.patternSpeed = spd;
+  if (CM_PAT_AUDIO.el) {
+    try {
+      if (typeof applyPlaybackSpeed === 'function') applyPlaybackSpeed(CM_PAT_AUDIO.el, spd);
+      else { CM_PAT_AUDIO.el.playbackRate = spd; CM_PAT_AUDIO.el.preservesPitch = true; }
+    } catch (e) {}
+  }
+  const l = currentLesson(), code = l ? l.code : 'L001';
+  cm_renderPatternBlock(CM_STATE.patternCache[code], code);
+}
+
+function cm_renderPatternBlock(d, code) {
+  const body = document.getElementById('exBody');
+  if (!d) return;
+  const flat = cm_getPatternFlatList(d);
+  if (!flat.length) {
+    body.innerHTML =
+      '<div class="ch-card">' +
+        '<div class="lb-empty">Nenhum padrão carregado para ' + escapeHtml(code) + '. Toque abaixo para gerar.</div>' +
+        '<div style="display:flex;justify-content:center"><button type="button" class="ed-btn primary" onclick="cm_loadCurrentExBlock(true)">🔄 Gerar 2 Padrões (10 frases)</button></div>' +
+      '</div>';
+    return;
+  }
+
+  const safeIdx = Math.max(0, Math.min(flat.length - 1, CM_STATE.patternActiveIdx));
+  CM_STATE.patternActiveIdx = safeIdx;
+  const active = flat[safeIdx];
+  const isPlaying = CM_PAT_AUDIO.playing;
+
+  const formatSentenceHtml = (v) => {
+    if (v.swap) {
+      return (
+        '<span class="pat-fixed-part">' + escapeHtml(v.prefix || '') + '</span>' +
+        '<span class="pat-swap-part">' + escapeHtml(v.swap) + '</span>' +
+        '<span class="pat-fixed-part">' + escapeHtml(v.suffix || '') + '</span>'
+      );
+    }
+    return '<span class="pat-fixed-part">' + escapeHtml(v.full || '') + '</span>';
+  };
+
+  const speeds = [0.8, 1.0, 1.25];
+  const speedHtml = speeds.map(s =>
+    '<button type="button" class="ed-btn pat-spd-btn' + (CM_STATE.patternSpeed === s ? ' on' : '') + '" onclick="cm_patSetSpeed(' + s + ')">' + s + 'x</button>'
+  ).join('');
+
+  const cardsHtml = (d.patterns || []).map((pat, pIdx) => {
+    const baseOffset = pIdx === 0 ? 0 : ((d.patterns[0] && d.patterns[0].variations) ? d.patterns[0].variations.length : 0);
+    const isNeg = /negativ/i.test(pat.polarity || '');
+    return (
+      '<div class="pat-card">' +
+        '<div class="pat-card-head">' +
+          '<div>' +
+            '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">' +
+              '<span class="ed-kicker">PADRÃO ' + (pIdx + 1) + '</span>' +
+              '<span class="pat-pol-badge ' + (isNeg ? 'neg' : 'pos') + '">' + escapeHtml(pat.polarity || 'Padrão') + '</span>' +
+            '</div>' +
+            '<div class="pat-source-line">' + escapeHtml(pat.sourcePhrase || '') + '</div>' +
+            (pat.sourcePt ? '<div class="pat-source-pt">🇧🇷 ' + escapeHtml(pat.sourcePt) + '</div>' : '') +
+          '</div>' +
+        '</div>' +
+        (pat.fixedPattern ? '<div class="pat-mold-chip">🧱 Bloco fixo: <b>' + escapeHtml(pat.fixedPattern) + '</b></div>' : '') +
+        (pat.grammarTip ? '<div class="pat-tip">' + escapeHtml(pat.grammarTip) + '</div>' : '') +
+        '<div class="pat-var-list">' +
+          (pat.variations || []).map((v, vIdx) => {
+            const gIdx = baseOffset + vIdx;
+            const isAct = gIdx === safeIdx;
+            return (
+              '<div class="pat-var-row' + (isAct ? ' active' : '') + '" onclick="cm_patPlayFlatIndex(' + gIdx + ',\'once\')">' +
+                '<div class="pat-var-num">' + (gIdx + 1) + '</div>' +
+                '<div class="pat-var-body">' +
+                  '<div class="pat-var-de">' + formatSentenceHtml(v) + '</div>' +
+                  '<div class="pat-var-pt' + (CM_STATE.patternShowPt ? '' : ' hidden-pt') + '">🇧🇷 ' + escapeHtml(v.pt || '') + (v.note ? ' <span class="pat-note-tag">• ' + escapeHtml(v.note) + '</span>' : '') + '</div>' +
+                '</div>' +
+                '<button type="button" class="ed-btn pat-row-loop' + (isAct && CM_STATE.patternLoop ? ' on' : '') + '" title="Colocar esta frase em looping" onclick="event.stopPropagation();CM_STATE.patternRepCount=0;cm_patPlayFlatIndex(' + gIdx + ',\'loop\')">🔁</button>' +
+              '</div>'
+            );
+          }).join('') +
+        '</div>' +
+      '</div>'
+    );
+  }).join('');
+
+  body.innerHTML =
+    '<div class="pat-wrap">' +
+      '<div class="pat-deck">' +
+        '<div class="pat-deck-top">' +
+          '<div>' +
+            '<span class="ed-kicker">🔁 PADRÕES & LOOPING • ' + escapeHtml(code) + ' (' + (safeIdx + 1) + '/' + flat.length + ')</span>' +
+            '<div style="font-size:13px;color:var(--muted);margin-top:2px">' + escapeHtml(d.subtitle || '2 blocos reais da lição × 5 variações cada (10 frases)') + '</div>' +
+          '</div>' +
+          '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">' +
+            '<span id="patAudioStatus" class="chip">' + escapeHtml(CM_STATE.patternStatus || 'Pronto') + '</span>' +
+            '<button type="button" class="ed-btn' + (CM_STATE.patternShowPt ? ' on' : '') + '" onclick="CM_STATE.patternShowPt=!CM_STATE.patternShowPt;cm_renderPatternBlock(CM_STATE.patternCache[\'' + code + '\'],\'' + code + '\')">👁️ PT</button>' +
+            '<button type="button" class="ed-btn" onclick="cm_loadCurrentExBlock(true)" title="Gerar 10 novas combinações">🔄 Nova rodada</button>' +
+          '</div>' +
+        '</div>' +
+
+        '<div class="pat-stage">' +
+          '<div class="pat-stage-meta">' +
+            '<span class="chip">Padrão ' + (active.patternIdx + 1) + ' • Variação ' + (active.varIdx + 1) + '/5</span>' +
+            '<span class="pat-pol-badge ' + (/negativ/i.test(active.pattern.polarity || '') ? 'neg' : 'pos') + '">' + escapeHtml(active.pattern.polarity || 'Padrão') + '</span>' +
+          '</div>' +
+          '<div class="pat-stage-de">' + formatSentenceHtml(active.v) + '</div>' +
+          '<div class="pat-stage-pt' + (CM_STATE.patternShowPt ? '' : ' hidden-pt') + '" onclick="if(!CM_STATE.patternShowPt){CM_STATE.patternShowPt=true;cm_renderPatternBlock(CM_STATE.patternCache[\'' + code + '\'],\'' + code + '\')}">🇧🇷 ' + escapeHtml(active.v.pt || '') + '</div>' +
+          (active.v.note ? '<div class="pat-stage-note">✦ Peça trocada: <b>' + escapeHtml(active.v.note) + '</b></div>' : '') +
+        '</div>' +
+
+        '<div class="pat-controls">' +
+          '<button type="button" class="ed-btn" onclick="cm_patStep(-1)">◀ Anterior</button>' +
+          (isPlaying && !CM_STATE.patternLoop && !CM_STATE.patternMarathon
+            ? '<button type="button" class="ed-btn primary" onclick="cm_patStop();cm_renderPatternBlock(CM_STATE.patternCache[\'' + code + '\'],\'' + code + '\')">⏹ Parar</button>'
+            : '<button type="button" class="ed-btn primary" onclick="cm_patPlayFlatIndex(' + safeIdx + ',\'once\')">▶ Ouvir 1x</button>') +
+          '<button type="button" class="ed-btn pat-loop-btn' + (CM_STATE.patternLoop ? ' active-loop' : '') + '" onclick="cm_patToggleLoop()">' + (CM_STATE.patternLoop ? '⏹ Parar Looping' : '🔁 Looping') + '</button>' +
+          '<button type="button" class="ed-btn pat-mar-btn' + (CM_STATE.patternMarathon ? ' active-loop' : '') + '" onclick="cm_patToggleMarathon()">' + (CM_STATE.patternMarathon ? '⏹ Parar Maratona' : '▶ Maratona 10') + '</button>' +
+          '<button type="button" class="ed-btn" onclick="cm_patStep(1)">Próxima ▶</button>' +
+        '</div>' +
+
+        '<div class="pat-speed-row">' +
+          '<span style="font-size:11.5px;color:var(--muted);font-weight:700">Velocidade:</span>' +
+          speedHtml +
+        '</div>' +
+      '</div>' +
+
+      '<div class="pat-grid">' + cardsHtml + '</div>' +
+    '</div>';
 }
 
 /* ============================================================================
@@ -1521,6 +2003,7 @@ function cm_chMatchTap(side, id) {
     st.matched[id] = true;
     st.selectedLeft = null;
     cm_playFxTone(true);
+    if (Object.keys(st.matched).length === st.pairs.length) cm_fxCelebrateBlock();
   } else {
     st.err = { l: st.selectedLeft, r: id };
     st.selectedLeft = null;
@@ -1625,12 +2108,14 @@ function cm_chClozePick(slotId, optIdx) {
   if (!st || !st.slots[slotId]) return;
   const sl = st.slots[slotId];
   const opt = sl.options[optIdx];
+  const wasAllOk = st.slots.every(x => x.ok);
   sl.chosen = opt;
   sl.ok = opt.toLowerCase() === sl.answer.toLowerCase();
   cm_playFxTone(sl.ok);
   if (sl.ok) {
     const nextPending = st.slots.find(x => !x.ok);
     if (nextPending) st.activeSlot = nextPending.id;
+    else if (!wasAllOk) cm_fxCelebrateBlock();
   }
   cm_renderChallengeHub(false);
 }
@@ -1927,7 +2412,11 @@ function cm_chOrderTap(row) {
   if (st.pickedRows.indexOf(row) !== -1) return;
   if (row === st.expectedRows[st.pickedRows.length]) {
     st.errRow = null; st.pickedRows.push(row); cm_playFxTone(true);
-    if (st.pickedRows.length === st.expectedRows.length) { st.done = true; showToast('🎉 Diálogo completo na ordem certa!'); }
+    if (st.pickedRows.length === st.expectedRows.length) {
+      st.done = true;
+      cm_fxCelebrateBlock();
+      showToast('🎉 Diálogo completo na ordem certa!');
+    }
   } else { st.errRow = row; cm_playFxTone(false); }
   cm_renderChallengeHub(false);
 }
@@ -2010,11 +2499,23 @@ function cm_answerReadingGate(code, qIdx, optIdx) {
   const storeKey = 'cm_read_gate_' + code;
   let answers = {};
   try { answers = JSON.parse(localStorage.getItem(storeKey) || '{}'); } catch (e) {}
-  answers[qIdx] = optIdx;
-  localStorage.setItem(storeKey, JSON.stringify(answers));
   const d = CM_STATE.readingCache[code];
   const checks = cm_getReadingChecks(d || {}, code);
-  cm_playFxTone(checks[qIdx] && checks[qIdx].answerIdx === optIdx);
+
+  let prevHits = 0;
+  checks.forEach((c, i) => { if (answers[i] === c.answerIdx) prevHits++; });
+  const prevUnlocked = checks.length ? Math.round((prevHits / checks.length) * 100) > 85 : false;
+
+  answers[qIdx] = optIdx;
+  localStorage.setItem(storeKey, JSON.stringify(answers));
+  const ok = Boolean(checks[qIdx] && checks[qIdx].answerIdx === optIdx);
+  cm_playFxTone(ok);
+
+  let newHits = 0;
+  checks.forEach((c, i) => { if (answers[i] === c.answerIdx) newHits++; });
+  const nowUnlocked = checks.length ? Math.round((newHits / checks.length) * 100) > 85 : false;
+  if (!prevUnlocked && nowUnlocked) cm_fxCelebrateBlock();
+
   cm_renderReadingBlock(d, code);
 }
 
@@ -2161,6 +2662,10 @@ function cm_nextGrammarQuiz(storeKey, code) {
     st.idx++;
   } else {
     st.finished = true;
+    let hits = 0;
+    items.forEach((it, i) => { if (st.answers[i] === it.answerIdx) hits++; });
+    const pct = items.length ? Math.round((hits / items.length) * 100) : 0;
+    if (pct >= 85) cm_fxCelebrateBlock();
   }
   if (storeKey === 'grammarPractice') cm_renderGrammarBlock(CM_STATE.grammarCache[code], code);
   else cm_renderGrammarDrill(CM_STATE.drillCache[code], code);
@@ -2537,4 +3042,4 @@ function cm_inspectBoletimLesson(code) {
   document.getElementById('bolTabLesson').classList.add('active');
   cm_loadBoletimData(true);
 }
-// === FIM DO ARQUIVO cockpit_modulos.js (ALEMÃO V5.4) ===
+// === FIM DO ARQUIVO cockpit_modulos.js (ALEMÃO V5.6) ===
