@@ -38,6 +38,8 @@ const CM_STATE = {
   patternMarathon: false,
   patternRepCount: 0,
   patternStatus: 'Pronto',
+  patternPracticed: {},
+  patternBasePlaying: false,
 
   srsGlobalFilter: 'due',
   boletimData: null,
@@ -396,7 +398,7 @@ function cm_toggleAutoNextPause() {
 
 /* ===== PROGRESSO LOCAL GAMIFICADO (BLOCOS 1–5, SEM PLANILHA) ===== */
 function cm_getLocalProgKey(code) {
-  return 'cm_v5_prog_de_' + (code || 'L001');
+  return 'cm_v5_prog_' + (code || 'L001');
 }
 
 function cm_getLocalProgress(code) {
@@ -520,7 +522,7 @@ function cm_speakQuick(text, rate) {
     if (!clean) return;
     const u = new SpeechSynthesisUtterance(clean);
     u.lang = 'de-DE';
-    u.rate = rate || 0.94;
+    u.rate = rate || 0.92;
     if (typeof pickBestGermanVoice === 'function') {
       const v = pickBestGermanVoice();
       if (v) u.voice = v;
@@ -531,7 +533,7 @@ function cm_speakQuick(text, rate) {
 
 function cm_speakFromBtn(btn) {
   if (!btn) return;
-  cm_speakQuick(btn.getAttribute('data-say') || '', Number(btn.getAttribute('data-rate')) || 0.92);
+  cm_speakQuick(btn.getAttribute('data-say') || '', Number(btn.getAttribute('data-rate')) || 0.9);
 }
 
 function cm_playPhraseClip(phrase, rate) {
@@ -566,7 +568,7 @@ function cm_playPhraseClip(phrase, rate) {
       return;
     } catch (e) {}
   }
-  cm_speakQuick(getTargetText(phrase), spd === 1.0 ? 0.94 : spd);
+  cm_speakQuick(getTargetText(phrase), spd === 1.0 ? 0.92 : spd);
 }
 
 function cm_shuffleArray(arr) {
@@ -581,11 +583,8 @@ function cm_shuffleArray(arr) {
 function cm_normalizeText(str) {
   return String(str || '')
     .toLowerCase()
-    .replace(/ß/g, 'ss')
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/[’']/g, "'")
-    .replace(/[^a-z0-9'\s-]/g, ' ')
+    .replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss')
+    .replace(/[^a-z0-9\s-]/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
 }
@@ -601,6 +600,7 @@ function cm_stopB5Mic() {
 function cm_patStop(keepFlags) {
   CM_PAT_AUDIO.token++;
   CM_PAT_AUDIO.playing = false;
+  CM_STATE.patternBasePlaying = false;
   if (CM_PAT_AUDIO.timer) {
     clearTimeout(CM_PAT_AUDIO.timer);
     CM_PAT_AUDIO.timer = null;
@@ -615,14 +615,14 @@ function cm_patStop(keepFlags) {
   if ('speechSynthesis' in window) {
     try { window.speechSynthesis.cancel(); } catch (e) {}
   }
-if (!keepFlags) {
-      CM_STATE.patternLoop = false;
-      CM_STATE.patternMarathon = false;
-      CM_STATE.patternRepCount = 0;
-      CM_STATE.patternStatus = 'Pronto';
-      CM_STATE.patternBasePlaying = false;
-    }
-  
+  if (!keepFlags) {
+    CM_STATE.patternLoop = false;
+    CM_STATE.patternMarathon = false;
+    CM_STATE.patternRepCount = 0;
+    CM_STATE.patternStatus = 'Pronto';
+  }
+}
+
 function cm_stopReadingAudio() {
   cm_clearAutoNext();
   cm_stopB5Mic();
@@ -722,7 +722,7 @@ function cm_speakReadingFallback(text, onDone, rate) {
     window.speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(String(text || '').trim());
     u.lang = 'de-DE';
-    u.rate = rate || 0.94;
+    u.rate = rate || 0.92;
     if (typeof pickBestGermanVoice === 'function') {
       const v = pickBestGermanVoice();
       if (v) u.voice = v;
@@ -1128,7 +1128,7 @@ function cm_initBlock2(l) {
   const items = [];
   for (let i = 0; i < count; i++) {
     const target = pool[i];
-    const words = (getTargetText(target).match(/[A-Za-zÀ-ÿäöüÄÖÜß'-]{3,}/g) || []);
+    const words = (getTargetText(target).match(/[A-Za-zÄÖÜäöüß-]{3,}/g) || []);
     const sorted = words.slice().sort((a, b) => b.length - a.length);
     const keyword = sorted.length ? sorted[Math.floor(Math.random() * Math.min(3, sorted.length))] : getTargetText(target);
     const others = cm_shuffleArray(valid.filter(p => p.row !== target.row && getTargetText(p).toLowerCase().indexOf(keyword.toLowerCase()) === -1)).slice(0, 2);
@@ -1612,9 +1612,9 @@ function cm_b5Next() {
     cm_renderBlock5(l, false);
   }
 }
-
 /* ============================================================================
  * PÍLULA DEDICADA • 🔁 PADRÕES & LOOPING (2 FRASES DA LIÇÃO × 5 = 10)
+ * Layout fiel ao protótipo visual: BLOCO FIXO + PEÇA TROCADA + Looping + Maratona
  * ============================================================================ */
 function cm_getPatternFlatList(d) {
   const flat = [];
@@ -1637,6 +1637,86 @@ function cm_patUpdateStatusUi(text) {
   CM_STATE.patternStatus = text;
   const el = document.getElementById('patAudioStatus');
   if (el) el.textContent = text;
+}
+
+function cm_patGetPracticedMap(code) {
+  if (!CM_STATE.patternPracticed[code]) {
+    CM_STATE.patternPracticed[code] = {};
+  }
+  return CM_STATE.patternPracticed[code];
+}
+
+function cm_patMarkPracticed(code, globalIdx) {
+  const bag = cm_patGetPracticedMap(code);
+  bag[globalIdx] = true;
+}
+
+function cm_patTogglePracticed(code, globalIdx) {
+  const bag = cm_patGetPracticedMap(code);
+  const wasOn = Boolean(bag[globalIdx]);
+  if (wasOn) {
+    delete bag[globalIdx];
+  } else {
+    bag[globalIdx] = true;
+    cm_playFxTone(true);
+  }
+  const d = CM_STATE.patternCache[code];
+  const flat = cm_getPatternFlatList(d);
+  if (!wasOn && flat.length > 0 && Object.keys(bag).length === flat.length) {
+    cm_fxCelebrateBlock();
+  }
+  cm_renderPatternBlock(d, code);
+}
+
+function cm_patNewRound(code) {
+  CM_STATE.patternPracticed[code] = {};
+  CM_STATE.patternActiveIdx = 0;
+  CM_STATE.patternRepCount = 0;
+  cm_loadCurrentExBlock(true);
+}
+
+function cm_patPlayBase(code) {
+  const d = CM_STATE.patternCache[code];
+  const flat = cm_getPatternFlatList(d);
+  if (!flat.length) return;
+  const active = flat[Math.max(0, Math.min(flat.length - 1, CM_STATE.patternActiveIdx))];
+  const baseText = (active && active.pattern && active.pattern.sourcePhrase) ? active.pattern.sourcePhrase : '';
+  if (!baseText) return;
+
+  cm_patStop();
+  const tok = ++CM_PAT_AUDIO.token;
+  CM_PAT_AUDIO.playing = true;
+  CM_STATE.patternBasePlaying = true;
+  const spd = CM_STATE.patternSpeed || 1.0;
+
+  cm_renderPatternBlock(d, code);
+  cm_patUpdateStatusUi('🎧 Ouvindo base...');
+
+  const onDone = () => {
+    if (tok !== CM_PAT_AUDIO.token) return;
+    CM_PAT_AUDIO.playing = false;
+    CM_STATE.patternBasePlaying = false;
+    cm_patUpdateStatusUi('Pronto');
+    cm_renderPatternBlock(d, code);
+  };
+
+  cm_fetchReadingSegment(baseText).then(url => {
+    if (tok !== CM_PAT_AUDIO.token || !CM_PAT_AUDIO.playing) return;
+    if (!url) {
+      cm_speakReadingFallback(baseText, onDone, spd === 1.0 ? 0.92 : spd);
+      return;
+    }
+    const el = CM_PAT_AUDIO.el || new Audio();
+    CM_PAT_AUDIO.el = el;
+    el.onended = onDone;
+    el.onerror = () => cm_speakReadingFallback(baseText, onDone, spd === 1.0 ? 0.92 : spd);
+    el.src = url;
+    try {
+      if (typeof applyPlaybackSpeed === 'function') applyPlaybackSpeed(el, spd);
+      else { el.playbackRate = spd; el.preservesPitch = true; }
+    } catch (e) {}
+    el.play().catch(() => cm_speakReadingFallback(baseText, onDone, spd === 1.0 ? 0.92 : spd));
+  });
 }
 
 function cm_patPlayFlatIndex(globalIdx, mode) {
@@ -1662,13 +1742,15 @@ function cm_patPlayFlatIndex(globalIdx, mode) {
   cm_patStop(true);
   const tok = ++CM_PAT_AUDIO.token;
   CM_PAT_AUDIO.playing = true;
+  CM_STATE.patternBasePlaying = false;
   CM_STATE.patternRepCount = (mode === 'loop') ? (CM_STATE.patternRepCount + 1) : 1;
 
   const item = flat[safeIdx];
   const text = item.v.full;
   const spd = CM_STATE.patternSpeed || 1.0;
 
-  // Pré-aquece o próximo áudio em paralelo para deixar a Maratona fluida
+  cm_patMarkPracticed(code, safeIdx);
+
   if (safeIdx + 1 < flat.length) cm_fetchReadingSegment(flat[safeIdx + 1].v.full);
   if (safeIdx + 2 < flat.length) cm_fetchReadingSegment(flat[safeIdx + 2].v.full);
 
@@ -1711,7 +1793,7 @@ function cm_patPlayFlatIndex(globalIdx, mode) {
 
     if (!url) {
       cm_patUpdateStatusUi('🔊 Voz local' + (CM_STATE.patternLoop ? (' • ' + CM_STATE.patternRepCount + 'ª vez') : ''));
-      cm_speakReadingFallback(text, onAfterPlay, spd === 1.0 ? 0.94 : spd);
+      cm_speakReadingFallback(text, onAfterPlay, spd === 1.0 ? 0.92 : spd);
       return;
     }
 
@@ -1719,13 +1801,13 @@ function cm_patPlayFlatIndex(globalIdx, mode) {
     const el = CM_PAT_AUDIO.el || new Audio();
     CM_PAT_AUDIO.el = el;
     el.onended = onAfterPlay;
-    el.onerror = () => cm_speakReadingFallback(text, onAfterPlay, spd === 1.0 ? 0.94 : spd);
+    el.onerror = () => cm_speakReadingFallback(text, onAfterPlay, spd === 1.0 ? 0.92 : spd);
     el.src = url;
     try {
       if (typeof applyPlaybackSpeed === 'function') applyPlaybackSpeed(el, spd);
       else { el.playbackRate = spd; el.preservesPitch = true; }
     } catch (e) {}
-    el.play().catch(() => cm_speakReadingFallback(text, onAfterPlay, spd === 1.0 ? 0.94 : spd));
+    el.play().catch(() => cm_speakReadingFallback(text, onAfterPlay, spd === 1.0 ? 0.92 : spd));
   });
 }
 
@@ -1774,6 +1856,13 @@ function cm_patSetSpeed(spd) {
   cm_renderPatternBlock(CM_STATE.patternCache[code], code);
 }
 
+function cm_patCycleSpeed() {
+  const speeds = [0.8, 1.0, 1.25, 1.5];
+  const idx = speeds.indexOf(CM_STATE.patternSpeed);
+  const nextSpd = speeds[(idx + 1) % speeds.length];
+  cm_patSetSpeed(nextSpd);
+}
+
 function cm_renderPatternBlock(d, code) {
   const body = document.getElementById('exBody');
   if (!d) return;
@@ -1782,7 +1871,7 @@ function cm_renderPatternBlock(d, code) {
     body.innerHTML =
       '<div class="ch-card">' +
         '<div class="lb-empty">Nenhum padrão carregado para ' + escapeHtml(code) + '. Toque abaixo para gerar.</div>' +
-        '<div style="display:flex;justify-content:center"><button type="button" class="ed-btn primary" onclick="cm_loadCurrentExBlock(true)">🔄 Gerar 2 Padrões (10 frases)</button></div>' +
+        '<div style="display:flex;justify-content:center"><button type="button" class="ed-btn primary" onclick="cm_patNewRound(\'' + code + '\')">🔄 Gerar 2 Padrões (10 frases)</button></div>' +
       '</div>';
     return;
   }
@@ -1791,52 +1880,77 @@ function cm_renderPatternBlock(d, code) {
   CM_STATE.patternActiveIdx = safeIdx;
   const active = flat[safeIdx];
   const isPlaying = CM_PAT_AUDIO.playing;
+  const isActiveNeg = /negativ/i.test(active.pattern.polarity || '');
+  const practicedMap = cm_patGetPracticedMap(code);
+  const practicedCount = Object.keys(practicedMap).length;
+  const practicedPct = flat.length ? Math.round((practicedCount / flat.length) * 100) : 0;
 
-  const formatSentenceHtml = (v) => {
+  const formatStageHtml = (v) => {
+    if (!v.swap) {
+      return '<span class="pat-slot-group"><span class="pat-slot-lbl">BLOCO FIXO</span><span class="pat-box-fixed">' + escapeHtml(v.full || '') + '</span></span>';
+    }
+    const pref = String(v.prefix || '').trim();
+    const swp = String(v.swap || '').trim();
+    const suff = String(v.suffix || '').trim();
+    let html = '';
+    if (pref) {
+      html += '<span class="pat-slot-group"><span class="pat-slot-lbl">BLOCO FIXO</span><span class="pat-box-fixed">' + escapeHtml(pref) + '</span></span>';
+    }
+    html += '<span class="pat-slot-group"><span class="pat-slot-lbl swap">PEÇA TROCADA</span><span class="pat-box-swap">' + escapeHtml(swp) + '</span></span>';
+    if (suff) {
+      if (/^[.,!?;:…„“")]+$/.test(suff)) {
+        html += '<span class="pat-stage-punct">' + escapeHtml(suff) + '</span>';
+      } else {
+        html += '<span class="pat-slot-group"><span class="pat-slot-lbl">BLOCO FIXO</span><span class="pat-box-fixed">' + escapeHtml(suff) + '</span></span>';
+      }
+    }
+    return html;
+  };
+
+  const formatInlineRowHtml = (v) => {
     if (v.swap) {
       return (
         '<span class="pat-fixed-part">' + escapeHtml(v.prefix || '') + '</span>' +
-        '<span class="pat-swap-part">' + escapeHtml(v.swap) + '</span>' +
+        '<span class="pat-inline-swap">' + escapeHtml(v.swap) + '</span>' +
         '<span class="pat-fixed-part">' + escapeHtml(v.suffix || '') + '</span>'
       );
     }
     return '<span class="pat-fixed-part">' + escapeHtml(v.full || '') + '</span>';
   };
 
-  const speeds = [0.8, 1.0, 1.25];
-  const speedHtml = speeds.map(s =>
-    '<button type="button" class="ed-btn pat-spd-btn' + (CM_STATE.patternSpeed === s ? ' on' : '') + '" onclick="cm_patSetSpeed(' + s + ')">' + s + 'x</button>'
-  ).join('');
+  const cleanMold = (pat) => {
+    const raw = String(pat.fixedPattern || '').replace(/___/g, '').replace(/\s+/g, ' ').trim();
+    return raw || 'Bloco da lição';
+  };
 
   const cardsHtml = (d.patterns || []).map((pat, pIdx) => {
     const baseOffset = pIdx === 0 ? 0 : ((d.patterns[0] && d.patterns[0].variations) ? d.patterns[0].variations.length : 0);
     const isNeg = /negativ/i.test(pat.polarity || '');
+    const varCount = (pat.variations || []).length;
     return (
       '<div class="pat-card">' +
         '<div class="pat-card-head">' +
-          '<div>' +
-            '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">' +
-              '<span class="ed-kicker">PADRÃO ' + (pIdx + 1) + '</span>' +
-              '<span class="pat-pol-badge ' + (isNeg ? 'neg' : 'pos') + '">' + escapeHtml(pat.polarity || 'Padrão') + '</span>' +
-            '</div>' +
-            '<div class="pat-source-line">' + escapeHtml(pat.sourcePhrase || '') + '</div>' +
-            (pat.sourcePt ? '<div class="pat-source-pt">🇧🇷 ' + escapeHtml(pat.sourcePt) + '</div>' : '') +
+          '<div class="pat-card-title-row">' +
+            '<span class="pat-dot-ind ' + (isNeg ? 'neg' : 'pos') + '"></span>' +
+            '<span class="pat-card-title">Frase ' + (pIdx + 1) + ' • ' + escapeHtml(pat.polarity || 'Padrão') + ' (' + varCount + ' variações)</span>' +
           '</div>' +
+          '<span class="pat-fixo-pill">Fixo: ' + escapeHtml(cleanMold(pat)) + '</span>' +
         '</div>' +
-        (pat.fixedPattern ? '<div class="pat-mold-chip">🧱 Bloco fixo: <b>' + escapeHtml(pat.fixedPattern) + '</b></div>' : '') +
-        (pat.grammarTip ? '<div class="pat-tip">' + escapeHtml(pat.grammarTip) + '</div>' : '') +
+        '<div class="pat-card-base">Base: „' + escapeHtml(pat.sourcePhrase || '') + '“' + (pat.sourcePt ? (' — ' + escapeHtml(pat.sourcePt)) : '') + '</div>' +
         '<div class="pat-var-list">' +
           (pat.variations || []).map((v, vIdx) => {
             const gIdx = baseOffset + vIdx;
             const isAct = gIdx === safeIdx;
+            const isDone = Boolean(practicedMap[gIdx]);
             return (
               '<div class="pat-var-row' + (isAct ? ' active' : '') + '" onclick="cm_patPlayFlatIndex(' + gIdx + ',\'once\')">' +
                 '<div class="pat-var-num">' + (gIdx + 1) + '</div>' +
                 '<div class="pat-var-body">' +
-                  '<div class="pat-var-de">' + formatSentenceHtml(v) + '</div>' +
-                  '<div class="pat-var-pt' + (CM_STATE.patternShowPt ? '' : ' hidden-pt') + '">🇧🇷 ' + escapeHtml(v.pt || '') + (v.note ? ' <span class="pat-note-tag">• ' + escapeHtml(v.note) + '</span>' : '') + '</div>' +
+                  '<div class="pat-var-de">' + formatInlineRowHtml(v) + '</div>' +
+                  '<div class="pat-var-pt' + (CM_STATE.patternShowPt ? '' : ' hidden-pt') + '">' + escapeHtml(v.pt || '') + '</div>' +
                 '</div>' +
-                '<button type="button" class="ed-btn pat-row-loop' + (isAct && CM_STATE.patternLoop ? ' on' : '') + '" title="Colocar esta frase em looping" onclick="event.stopPropagation();CM_STATE.patternRepCount=0;cm_patPlayFlatIndex(' + gIdx + ',\'loop\')">🔁</button>' +
+                '<button type="button" class="pat-row-play" title="Ouvir esta frase" onclick="event.stopPropagation();cm_patPlayFlatIndex(' + gIdx + ',\'once\')">▶</button>' +
+                '<button type="button" class="pat-row-check' + (isDone ? ' done' : '') + '" title="Marcar como praticada" onclick="event.stopPropagation();cm_patTogglePracticed(\'' + code + '\',' + gIdx + ')">' + (isDone ? '✓' : '') + '</button>' +
               '</div>'
             );
           }).join('') +
@@ -1845,48 +1959,60 @@ function cm_renderPatternBlock(d, code) {
     );
   }).join('');
 
+  const tipText = active.pattern.grammarTip || (active.v.note ? ('Peça trocada: ' + active.v.note) : '');
+  const spdLabel = Number(CM_STATE.patternSpeed || 1.0).toFixed(CM_STATE.patternSpeed === 1.25 ? 2 : 1) + 'x';
+  const counterLabel = String(safeIdx + 1).padStart(2, '0') + '/' + String(flat.length).padStart(2, '0');
+
   body.innerHTML =
     '<div class="pat-wrap">' +
       '<div class="pat-deck">' +
         '<div class="pat-deck-top">' +
-          '<div>' +
-            '<span class="ed-kicker">🔁 PADRÕES & LOOPING • ' + escapeHtml(code) + ' (' + (safeIdx + 1) + '/' + flat.length + ')</span>' +
-            '<div style="font-size:13px;color:var(--muted);margin-top:2px">' + escapeHtml(d.subtitle || '2 blocos reais da lição × 5 variações cada (10 frases)') + '</div>' +
+          '<div class="pat-top-meta">' +
+            '<span class="pat-meta-pill">📌 Frase ' + (active.patternIdx + 1) + ' da Lição • ' + escapeHtml(code) + '</span>' +
+            '<span class="pat-pol-badge ' + (isActiveNeg ? 'neg' : 'pos') + '"><span class="pat-dot-ind ' + (isActiveNeg ? 'neg' : 'pos') + '"></span> ' + escapeHtml(active.pattern.polarity || 'Padrão') + '</span>' +
+            '<span class="pat-base-pill">Base: „' + escapeHtml(active.pattern.sourcePhrase || '') + '“</span>' +
+            '<span class="pat-count-pill">' + counterLabel + '</span>' +
           '</div>' +
-          '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">' +
-            '<span id="patAudioStatus" class="chip">' + escapeHtml(CM_STATE.patternStatus || 'Pronto') + '</span>' +
+          '<div class="pat-top-actions">' +
             '<button type="button" class="ed-btn' + (CM_STATE.patternShowPt ? ' on' : '') + '" onclick="CM_STATE.patternShowPt=!CM_STATE.patternShowPt;cm_renderPatternBlock(CM_STATE.patternCache[\'' + code + '\'],\'' + code + '\')">👁️ PT</button>' +
-            '<button type="button" class="ed-btn" onclick="cm_loadCurrentExBlock(true)" title="Gerar 10 novas combinações">🔄 Nova rodada</button>' +
+            '<button type="button" class="ed-btn' + (CM_STATE.patternBasePlaying ? ' on' : '') + '" onclick="cm_patPlayBase(\'' + code + '\')">🎧 Ouvir base</button>' +
+            '<button type="button" class="ed-btn" onclick="cm_patNewRound(\'' + code + '\')" title="Gerar 10 novas combinações">🔄 Nova rodada</button>' +
           '</div>' +
         '</div>' +
 
-        '<div class="pat-stage">' +
-          '<div class="pat-stage-meta">' +
-            '<span class="chip">Padrão ' + (active.patternIdx + 1) + ' • Variação ' + (active.varIdx + 1) + '/5</span>' +
-            '<span class="pat-pol-badge ' + (/negativ/i.test(active.pattern.polarity || '') ? 'neg' : 'pos') + '">' + escapeHtml(active.pattern.polarity || 'Padrão') + '</span>' +
+        '<div class="pat-stage-box">' +
+          '<div class="pat-stage-slots">' + formatStageHtml(active.v) + '</div>' +
+          '<div class="pat-stage-pt' + (CM_STATE.patternShowPt ? '' : ' hidden-pt') + '" onclick="if(!CM_STATE.patternShowPt){CM_STATE.patternShowPt=true;cm_renderPatternBlock(CM_STATE.patternCache[\'' + code + '\'],\'' + code + '\')}"><b>BR</b> ' + escapeHtml(active.v.pt || '') + '</div>' +
+          (tipText ? '<div class="pat-stage-tip">💡 <b>Dica:</b> ' + escapeHtml(tipText) + '</div>' : '') +
+          '<div class="pat-status-row">' +
+            '<div class="pat-eq' + (isPlaying ? ' playing' : '') + '"><span></span><span></span><span></span><span></span></div>' +
+            '<div class="pat-track-bar"><div class="pat-track-fill' + (isPlaying ? ' playing' : '') + '"></div></div>' +
+            '<span id="patAudioStatus" class="pat-status-pill">' + escapeHtml(CM_STATE.patternStatus || 'Pronto') + '</span>' +
           '</div>' +
-          '<div class="pat-stage-de">' + formatSentenceHtml(active.v) + '</div>' +
-          '<div class="pat-stage-pt' + (CM_STATE.patternShowPt ? '' : ' hidden-pt') + '" onclick="if(!CM_STATE.patternShowPt){CM_STATE.patternShowPt=true;cm_renderPatternBlock(CM_STATE.patternCache[\'' + code + '\'],\'' + code + '\')}">🇧🇷 ' + escapeHtml(active.v.pt || '') + '</div>' +
-          (active.v.note ? '<div class="pat-stage-note">✦ Peça trocada: <b>' + escapeHtml(active.v.note) + '</b></div>' : '') +
         '</div>' +
 
-        '<div class="pat-controls">' +
-          '<button type="button" class="ed-btn" onclick="cm_patStep(-1)">◀ Anterior</button>' +
+        '<div class="pat-controls-6">' +
+          '<button type="button" class="ed-btn pat-ctrl-btn" onclick="cm_patStep(-1)">◀ Anterior</button>' +
           (isPlaying && !CM_STATE.patternLoop && !CM_STATE.patternMarathon
-            ? '<button type="button" class="ed-btn primary" onclick="cm_patStop();cm_renderPatternBlock(CM_STATE.patternCache[\'' + code + '\'],\'' + code + '\')">⏹ Parar</button>'
-            : '<button type="button" class="ed-btn primary" onclick="cm_patPlayFlatIndex(' + safeIdx + ',\'once\')">▶ Ouvir 1x</button>') +
-          '<button type="button" class="ed-btn pat-loop-btn' + (CM_STATE.patternLoop ? ' active-loop' : '') + '" onclick="cm_patToggleLoop()">' + (CM_STATE.patternLoop ? '⏹ Parar Looping' : '🔁 Looping') + '</button>' +
-          '<button type="button" class="ed-btn pat-mar-btn' + (CM_STATE.patternMarathon ? ' active-loop' : '') + '" onclick="cm_patToggleMarathon()">' + (CM_STATE.patternMarathon ? '⏹ Parar Maratona' : '▶ Maratona 10') + '</button>' +
-          '<button type="button" class="ed-btn" onclick="cm_patStep(1)">Próxima ▶</button>' +
-        '</div>' +
-
-        '<div class="pat-speed-row">' +
-          '<span style="font-size:11.5px;color:var(--muted);font-weight:700">Velocidade:</span>' +
-          speedHtml +
+            ? '<button type="button" class="ed-btn primary pat-ctrl-btn" onclick="cm_patStop();cm_renderPatternBlock(CM_STATE.patternCache[\'' + code + '\'],\'' + code + '\')">⏹ Parar</button>'
+            : '<button type="button" class="ed-btn primary pat-ctrl-btn" onclick="cm_patPlayFlatIndex(' + safeIdx + ',\'once\')">▶ Ouvir 1x</button>') +
+          '<button type="button" class="ed-btn pat-ctrl-btn pat-loop-btn' + (CM_STATE.patternLoop ? ' active-loop' : '') + '" onclick="cm_patToggleLoop()">' + (CM_STATE.patternLoop ? '⏹ Parar Looping' : '🔁 Looping') + '</button>' +
+          '<button type="button" class="ed-btn pat-ctrl-btn pat-mar-btn' + (CM_STATE.patternMarathon ? ' active-loop' : '') + '" onclick="cm_patToggleMarathon()">' + (CM_STATE.patternMarathon ? '⏹ Parar Maratona' : '▶ Maratona 10') + '</button>' +
+          '<button type="button" class="ed-btn pat-ctrl-btn pat-spd-cycle" onclick="cm_patCycleSpeed()" title="Toque para alternar a velocidade">' + spdLabel + '</button>' +
+          '<button type="button" class="ed-btn pat-ctrl-btn" onclick="cm_patStep(1)">Próxima ▶</button>' +
         '</div>' +
       '</div>' +
 
       '<div class="pat-grid">' + cardsHtml + '</div>' +
+
+      '<div class="pat-prog-card">' +
+        '<div class="pat-prog-head">' +
+          '<span>Praticadas nesta rodada: <b>' + practicedCount + '/' + flat.length + '</b></span>' +
+          '<span class="pat-prog-pct">' + practicedPct + '%</span>' +
+        '</div>' +
+        '<div class="pat-prog-bar"><div class="pat-prog-fill" style="width:' + practicedPct + '%"></div></div>' +
+        '<div class="pat-prog-foot">Áudio usa Voz Neural do Gemini em cache local (com fallback automático para voz do navegador).</div>' +
+      '</div>' +
     '</div>';
 }
 
@@ -2017,16 +2143,16 @@ function cm_chMatchTap(side, id) {
 function cm_initChCloze(l) {
   const allWords = [];
   l.phrases.forEach(p => {
-    const ws = getTargetText(p).match(/[A-Za-zÀ-ÿäöüÄÖÜß'-]{3,}/g) || [];
+    const ws = getTargetText(p).match(/[A-Za-zÄÖÜäöüß-]{3,}/g) || [];
     ws.forEach(w => { if (allWords.indexOf(w) === -1) allWords.push(w); });
   });
-  const pool = allWords.concat(['bitte', 'danke', 'sehr', 'aber', 'auch', 'hier', 'jetzt', 'immer', 'noch', 'gut']);
+  const pool = allWords.concat(['danke', 'bitte', 'sehr', 'aber', 'auch', 'hier', 'gut', 'immer', 'noch', 'ja']);
 
   const slots = [];
   const lines = l.phrases.map((p, pIdx) => {
     const txt = getTargetText(p);
     const matches = [];
-    const re = /[A-Za-zÀ-ÿäöüÄÖÜß'-]{3,}/g;
+    const re = /[A-Za-zÄÖÜäöüß-]{3,}/g;
     let m;
     while ((m = re.exec(txt)) !== null) {
       if (m[0].length >= 4) matches.push({ word: m[0], index: m.index, len: m[0].length });
@@ -2431,9 +2557,9 @@ function cm_initChIntruder(l, idx, score) {
   const otherWords = [];
   l.phrases.forEach(p => {
     if (p.row === phrase.row) return;
-    (getTargetText(p).match(/[A-Za-zÀ-ÿäöüÄÖÜß'-]{3,}/g) || []).forEach(w => { if (otherWords.indexOf(w) === -1) otherWords.push(w); });
+    (getTargetText(p).match(/[A-Za-zÄÖÜäöüß-]{3,}/g) || []).forEach(w => { if (otherWords.indexOf(w) === -1) otherWords.push(w); });
   });
-  const eligible = origWords.map((w, i) => ({ w, i })).filter(x => x.w.replace(/[^A-Za-zÀ-ÿäöüÄÖÜß'-]/g, '').length >= 3);
+  const eligible = origWords.map((w, i) => ({ w, i })).filter(x => x.w.replace(/[^A-Za-zÄÖÜäöüß-]/g, '').length >= 3);
   const chosenSlot = eligible.length ? eligible[Math.floor(Math.random() * eligible.length)].i : 0;
   const intruderWord = otherWords.length ? otherWords[Math.floor(Math.random() * otherWords.length)] : (origWords[chosenSlot].toLowerCase() === 'danke' ? 'bitte' : 'danke');
   CM_STATE.chIntruder = { code: l.code, list: poolList, idx: safeIdx, phrase: phrase, origWords: origWords, intruderIdx: chosenSlot, intruderWord: intruderWord, chosenIdx: -1, ok: false, score: Number(score) || 0 };
