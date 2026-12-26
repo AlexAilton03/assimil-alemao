@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Assimil Alemão</title>
+  <title>Berliner Alltag</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/jpeg" href="icon.jpeg" />
   <link rel="apple-touch-icon" href="icon.jpeg" />
@@ -353,54 +353,12 @@
       border-radius: 12px;
       padding: 9px;
       flex-shrink: 0;
+      flex-direction: column;
+      gap: 8px;
     }
 
     .cut-drawer.open {
-      display: block;
-    }
-
-    .cut-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-      margin-bottom: 8px;
-    }
-
-    .cut-box {
-      background: var(--surface-2);
-      border-radius: 9px;
-      padding: 6px;
-      text-align: center;
-    }
-
-    .cut-label {
-      font-size: 10px;
-      color: var(--muted);
-      margin-bottom: 4px;
-    }
-
-    .cut-ctrl {
       display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 4px;
-    }
-
-    .cut-val {
-      font-size: 12px;
-      font-weight: 700;
-      font-variant-numeric: tabular-nums;
-    }
-
-    .nudge {
-      width: 28px;
-      height: 26px;
-      border-radius: 7px;
-      border: 1px solid var(--border);
-      background: var(--surface);
-      color: var(--text);
-      font-weight: 700;
-      cursor: pointer;
     }
 
     .cut-actions {
@@ -435,7 +393,7 @@
 
     /* CARTÃO ÚNICO DE FOCO */
     .focus-card {
-      flex: 1;
+      flex: 1 0 auto;
       min-height: 164px;
       background: var(--surface);
       border: 1px solid var(--border);
@@ -1017,9 +975,7 @@
       cursor: pointer;
     }
 
-    .trans-btn {
-      color: var(--muted);
-    }
+    .trans-btn { color: var(--muted); }
 
     .trans-btn.open {
       background: var(--accent-soft);
@@ -1037,9 +993,7 @@
       line-height: 1.38;
     }
 
-    .bubble-trans.show {
-      display: block;
-    }
+    .bubble-trans.show { display: block; }
 
     .chat-dock {
       padding: 8px 10px;
@@ -1161,6 +1115,7 @@
       font-size: 11px;
       font-weight: 700;
       cursor: pointer;
+      padding: 0 8px;
     }
 
     .lb-filter-btn.active {
@@ -1408,7 +1363,7 @@
       color: var(--green);
     }
 
-    /* ==================== VIEW 4: MODO CINEMA (YOUTUBE + CONTROLES HTML) ==================== */
+    /* ==================== VIEW 4: MODO CINEMA ==================== */
     .cin-head-title {
       font-size: 13.5px;
       font-weight: 800;
@@ -1497,7 +1452,6 @@
       font-size: 12.5px;
     }
 
-    /* BARRA DE CONTROLES HTML DO CINEMA */
     .cin-ctrl-card {
       background: var(--surface);
       border: 1px solid var(--border);
@@ -1509,9 +1463,7 @@
       flex-shrink: 0;
     }
 
-    .cin-ctrl-card.hidden {
-      display: none;
-    }
+    .cin-ctrl-card.hidden { display: none; }
 
     .cin-timeline-row {
       display: flex;
@@ -1559,9 +1511,7 @@
       display: none;
     }
 
-    .cin-ab-band.show {
-      display: block;
-    }
+    .cin-ab-band.show { display: block; }
 
     .cin-seek-input {
       position: relative;
@@ -1607,9 +1557,7 @@
       transition: transform 0.1s ease, background 0.15s, border-color 0.15s;
     }
 
-    .cin-btn:active {
-      transform: scale(0.97);
-    }
+    .cin-btn:active { transform: scale(0.97); }
 
     .cin-btn.primary {
       background: var(--rose);
@@ -1704,17 +1652,8 @@
       flex-wrap: wrap;
     }
 
-    .cin-title {
-      font-size: 13.5px;
-      font-weight: 800;
-      color: var(--text);
-    }
-
-    .cin-sub {
-      font-size: 11px;
-      color: var(--muted);
-      margin-top: 2px;
-    }
+    .cin-title { font-size: 13.5px; font-weight: 800; color: var(--text); }
+    .cin-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
 
     .cin-toggles {
       display: flex;
@@ -1743,10 +1682,7 @@
       color: var(--green);
     }
 
-    .cin-watch-btn:disabled {
-      opacity: 0.45;
-      cursor: not-allowed;
-    }
+    .cin-watch-btn:disabled { opacity: 0.45; cursor: not-allowed; }
 
     .cin-script-box {
       background: var(--surface);
@@ -1777,21 +1713,9 @@
       gap: 2px;
     }
 
-    .cin-line-de {
-      font-size: 13px;
-      font-weight: 700;
-      color: var(--text);
-    }
-
-    .cin-line-pt {
-      font-size: 11.5px;
-      color: var(--muted);
-    }
-
-    .cin-line-de.hidden-txt,
-    .cin-line-pt.hidden-txt {
-      display: none;
-    }
+    .cin-line-de { font-size: 13px; font-weight: 700; color: var(--text); }
+    .cin-line-pt { font-size: 11.5px; color: var(--muted); }
+    .cin-line-de.hidden-txt, .cin-line-pt.hidden-txt { display: none; }
 
     /* MODAIS E TOAST */
     .modal-bg {
@@ -1914,117 +1838,44 @@
 
     /* ===== ADAPTAÇÃO AUTOMÁTICA PARA TABLET (11 POLEGADAS) ===== */
     @media (min-width: 600px) {
-      .app {
-        max-width: 100%;
-      }
-
-      .topbar {
-        height: 60px;
-        padding: 0 18px;
-        gap: 10px;
-      }
-
-      .lesson-select, .timer-pill, .btn-save {
-        height: 44px;
-        font-size: 14px;
-        border-radius: 12px;
-      }
-
-      .sat-body {
-        padding: 14px 18px;
-        gap: 12px;
-      }
-
+      .app { max-width: 100%; }
+      .topbar { height: 60px; padding: 0 18px; gap: 10px; }
+      .lesson-select, .timer-pill, .btn-save { height: 44px; font-size: 14px; border-radius: 12px; }
+      .sat-body { padding: 14px 18px; gap: 12px; }
       .hero-grid { gap: 12px; }
-
-      .hero-card {
-        padding: 12px 14px;
-        min-height: 70px;
-        border-radius: 15px;
-      }
-
-      .tutor-ico, .ladob-ico, .cinema-ico {
-        width: 36px;
-        height: 36px;
-        font-size: 17px;
-        border-radius: 10px;
-      }
-
+      .hero-card { padding: 12px 14px; min-height: 70px; border-radius: 15px; }
+      .tutor-ico, .ladob-ico, .cinema-ico { width: 36px; height: 36px; font-size: 17px; border-radius: 10px; }
       .tutor-title { font-size: 14px; }
       .tutor-sub { font-size: 11.5px; }
-
       .util-row { gap: 10px; }
       .util-btn { height: 42px; font-size: 13px; border-radius: 11px; }
-
-      .focus-card {
-        padding: 16px 20px;
-        gap: 12px;
-        border-radius: 18px;
-      }
-
+      .focus-card { padding: 16px 20px; gap: 12px; border-radius: 18px; }
       .seg-bar { height: 6px; gap: 5px; }
       .card-meta, .chip, .pt-toggle-btn { font-size: 12.5px; }
       .pt-toggle-btn { padding: 4px 11px; }
-
-      .ipa-text {
-        font-size: 15px;
-        line-height: 1.3;
-      }
-
-      .de-text {
-        font-size: 26px;
-        line-height: 1.32;
-      }
-
-      .pt-text {
-        font-size: 16.5px;
-        line-height: 1.38;
-      }
-
+      .ipa-text { font-size: 15px; line-height: 1.3; }
+      .de-text { font-size: 26px; line-height: 1.32; }
+      .pt-text { font-size: 16.5px; line-height: 1.38; }
       .eq-wrap { margin-top: 8px; }
       .audio-prog { height: 7px; }
-
       .nav-row { gap: 10px; }
       .nav-btn { height: 46px; font-size: 14px; border-radius: 12px; }
-
       .srs-row { gap: 8px; }
       .srs-btn { height: 54px; border-radius: 12px; }
       .srs-btn b { font-size: 13px; }
       .srs-btn small { font-size: 10.5px; }
-
-      .lower-box {
-        padding: 14px 18px;
-        gap: 12px;
-        border-radius: 16px;
-      }
-
+      .lower-box { padding: 14px 18px; gap: 12px; border-radius: 16px; }
       .map-head { font-size: 12.5px; }
       .loop-banner { padding: 10px 14px; border-radius: 12px; }
       .loop-count { font-size: 18px; }
-
       .map-grid { gap: 8px; }
-      .map-pill {
-        min-width: 40px;
-        height: 34px;
-        font-size: 13px;
-        border-radius: 10px;
-      }
-
+      .map-pill { min-width: 40px; height: 34px; font-size: 13px; border-radius: 10px; }
       .pulse-row { padding-top: 10px; }
       .pulse-item { font-size: 12.5px; }
       .pulse-item b { font-size: 15px; }
-
-      .dock {
-        height: 68px;
-        padding: 10px 18px;
-        grid-template-columns: 56px 1fr 168px 72px;
-        gap: 10px;
-      }
-
+      .dock { height: 68px; padding: 10px 18px; grid-template-columns: 56px 1fr 168px 72px; gap: 10px; }
       .dock-btn { font-size: 13.5px; border-radius: 13px; }
       .dock-play { font-size: 15.5px; }
-
-      /* Tutor IA no Tablet */
       .tutor-top { height: 56px; padding: 0 18px; }
       .t-back, .t-eval-btn { height: 40px; font-size: 13.5px; padding: 0 12px; }
       .t-clock { font-size: 14.5px; padding: 6px 14px; }
@@ -2040,8 +1891,6 @@
       .chat-dock { padding: 12px 18px; gap: 10px; }
       .mic-btn, .chat-input, .send-btn { height: 48px; font-size: 15px; }
       .mic-btn, .send-btn { width: 52px; font-size: 20px; }
-
-      /* Podcast & Canção no Tablet (2 colunas) */
       .lb-head-title, .cin-head-title { font-size: 16px; }
       .lb-stats { padding: 12px 18px 0; gap: 12px; }
       .lb-stat-card { padding: 12px 16px; font-size: 14px; }
@@ -2049,11 +1898,7 @@
       .lb-controls { padding: 12px 18px 8px; gap: 10px; }
       .lb-filter-btn { height: 38px; font-size: 13px; }
       .lb-search { height: 42px; font-size: 14px; }
-      .lb-list {
-        padding: 6px 18px 16px;
-        grid-template-columns: 1fr 1fr;
-        gap: 12px;
-      }
+      .lb-list { padding: 6px 18px 16px; grid-template-columns: 1fr 1fr; gap: 12px; }
       .lb-card { padding: 14px; gap: 10px; border-radius: 15px; }
       .lb-code { font-size: 12.5px; padding: 3px 10px; }
       .lb-title { font-size: 14px; }
@@ -2065,8 +1910,6 @@
       .lb-dock-btns { grid-template-columns: 60px 1fr 60px 66px 56px 60px; gap: 8px; }
       .lb-dbtn { height: 46px; font-size: 13.5px; }
       .lb-dbtn.primary { font-size: 15px; }
-
-      /* Cinema no Tablet */
       .cin-body { padding: 16px 22px; gap: 14px; }
       .cin-select, .cin-ext-btn { height: 44px; font-size: 14px; }
       .cin-player-wrap { max-width: 860px; width: 100%; align-self: center; border-radius: 16px; }
@@ -2106,15 +1949,15 @@
       <div class="sat-body">
         <!-- 3 CARDS NO TOPO: TUTOR IA + PODCAST & CANÇÃO + CINEMA -->
         <div class="hero-grid">
-          <div class="hero-card tutor-banner" onclick="openTutorView()">
+          <div id="cardTutor" class="hero-card tutor-banner" onclick="openTutorView()">
             <div class="hero-head">
               <div class="tutor-ico">🎙️</div>
               <div class="tutor-title">Tutor IA</div>
             </div>
-            <div class="tutor-sub" id="tutorBannerSub">07:00 • Turbo</div>
+            <div class="tutor-sub" id="tutorBannerSub">Gemini • Claude</div>
           </div>
 
-          <div class="hero-card ladob-banner" onclick="openLadoBView()">
+          <div id="cardLadoB" class="hero-card ladob-banner" onclick="openLadoBView()">
             <div class="hero-head">
               <div class="ladob-ico">🎧</div>
               <div class="tutor-title">Podcast &amp; Canção</div>
@@ -2122,7 +1965,7 @@
             <div class="tutor-sub" id="ladoBBannerSub">Podcasts &amp; Canções</div>
           </div>
 
-          <div class="hero-card cinema-banner" onclick="openCinemaView()">
+          <div id="cardCinema" class="hero-card cinema-banner" onclick="openCinemaView()">
             <div class="hero-head">
               <div class="cinema-ico">🎬</div>
               <div class="tutor-title">Cinema</div>
@@ -2141,23 +1984,30 @@
           <button class="util-btn" id="btnTheme" onclick="toggleTheme()">☀️ Claro</button>
         </div>
 
-        <!-- GAVETA DE CORTE MANUAL + AUTO IA -->
+        <!-- GAVETA DE CORTE — TRIMMER UNIFICADO (0,1s + BARRA ARRASTÁVEL) -->
         <div id="cutDrawer" class="cut-drawer">
-          <div class="cut-grid">
-            <div class="cut-box">
-              <div class="cut-label">Início (s)</div>
-              <div class="cut-ctrl">
-                <button class="nudge" onclick="nudgeCut('start', -0.05)">−</button>
-                <span id="cutStartVal" class="cut-val">0.00</span>
-                <button class="nudge" onclick="nudgeCut('start', 0.05)">+</button>
+          <div class="trim-uni-box">
+            <div id="trimTrackWrap" class="trim-track-wrap">
+              <div class="trim-track-rail">
+                <div id="trimTrackFill" class="trim-track-fill"></div>
               </div>
+              <div id="trimHandleStart" class="trim-handle start" title="Arraste para ajustar Início">A</div>
+              <div id="trimHandleEnd" class="trim-handle end" title="Arraste para ajustar Fim">B</div>
             </div>
-            <div class="cut-box">
-              <div class="cut-label">Fim (s)</div>
-              <div class="cut-ctrl">
-                <button class="nudge" onclick="nudgeCut('end', -0.05)">−</button>
-                <span id="cutEndVal" class="cut-val">0.00</span>
-                <button class="nudge" onclick="nudgeCut('end', 0.05)">+</button>
+            <div class="trim-fine-grid">
+              <div class="trim-fine-col">
+                <div class="trim-fine-lbl"><span>Início (s)</span><span id="cutStartVal" class="trim-fine-val">0.00</span></div>
+                <div class="trim-fine-btns">
+                  <button type="button" class="trim-step-btn" onclick="nudgeCut('start', -0.1)">−</button>
+                  <button type="button" class="trim-step-btn" onclick="nudgeCut('start', 0.1)">+</button>
+                </div>
+              </div>
+              <div class="trim-fine-col">
+                <div class="trim-fine-lbl"><span>Fim (s)</span><span id="cutEndVal" class="trim-fine-val">0.00</span></div>
+                <div class="trim-fine-btns">
+                  <button type="button" class="trim-step-btn" onclick="nudgeCut('end', -0.1)">−</button>
+                  <button type="button" class="trim-step-btn" onclick="nudgeCut('end', 0.1)">+</button>
+                </div>
               </div>
             </div>
           </div>
@@ -2234,13 +2084,13 @@
       </div>
     </div>
 
-    <!-- ==================== VIEW 2: TUTOR IA (MODO TURBO) ==================== -->
+    <!-- ==================== VIEW 2: TUTOR IA ==================== -->
     <div id="viewTutor" class="view">
       <div class="tutor-top">
         <button class="t-back" onclick="closeTutorView()">← Voltar</button>
         <div id="tutorClock" class="t-clock">07:00</div>
         <div style="display:flex;gap:5px;">
-          <button class="t-back t-voice fast" id="btnTutorVoice" onclick="toggleTutorVoiceMode()" title="Alternar voz rápida (instantânea) ou voz neural (Gemini)">⚡ Voz</button>
+          <button class="t-back t-voice fast" id="btnTutorVoice" onclick="toggleTutorVoiceMode()" title="Alternar voz rápida ou voz neural">⚡ Voz</button>
           <button class="t-eval-btn" onclick="finishTutorSession()">🏁 Avaliar</button>
           <button class="t-back" id="btnTheme2" onclick="toggleTheme()">☀️</button>
         </div>
@@ -2284,6 +2134,10 @@
       </div>
 
       <div class="lb-controls">
+        <div class="pod-filter-bar">
+          <span id="lbFilterInfo" class="pod-filter-info">📌 Lição atual</span>
+          <button type="button" id="btnLbScope" class="lb-filter-btn" onclick="toggleLadoBScope()">📚 Ver todas as lições</button>
+        </div>
         <div class="lb-filters">
           <button class="lb-filter-btn active" id="lbFiltAll" onclick="setLadoBFilter('all')">Todas</button>
           <button class="lb-filter-btn" id="lbFiltReady" onclick="setLadoBFilter('ready')">Com Áudio</button>
@@ -2337,7 +2191,6 @@
           </div>
         </div>
 
-        <!-- BARRA DE CONTROLES HTML DO CINEMA (YOUTUBE IFRAME API) -->
         <div id="cinControlsCard" class="cin-ctrl-card hidden">
           <div class="cin-timeline-row">
             <div class="cin-seek-wrap">
@@ -2418,9 +2271,8 @@
 
     <div id="toast" class="toast"></div>
   </div>
-
   <script>
-    /* ===== PONTE GITHUB PAGES → GOOGLE APPS SCRIPT (ALEMÃO) ===== */
+    /* ===== PONTE GITHUB PAGES → GOOGLE APPS SCRIPT (ALEMÃO • BERLINER ALLTAG) ===== */
     const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbwopMqaGYBWQxZ1N-rstH3Av-STaddNaT5xMo1ObgV7OJtfKO0OgSm2v3-QAH26GM63DQ/exec';
 
     if (typeof google === 'undefined' || !google.script || !google.script.run) {
@@ -2541,6 +2393,7 @@
       lbConfigured: true,
       lbItems: [],
       lbFilter: 'all',
+      lbShowAll: false,
       lbAudioEl: null,
       lbAudioCache: {},
       lbCurrent: null,
@@ -2649,20 +2502,20 @@
       if (!('mediaSession' in navigator)) return;
       STATE.activeMediaSource = source || STATE.activeMediaSource;
       try {
-        let title = 'Assimil Alemão';
+        let title = 'Berliner Alltag';
         let artist = '🇩🇪 Cockpit de Estudos';
         let album = 'Saturação';
 
         if (source === 'ladob' && STATE.lbCurrent) {
           const ico = STATE.lbCurrent.type === 'music' ? '🎵 Canção' : '🎙️ Podcast';
           title = STATE.lbCurrent.code + ' • ' + (STATE.lbCurrent.title || ico);
-          artist = ico + ' • Assimil Alemão';
+          artist = ico + ' • Berliner Alltag';
           album = 'Podcast & Canção';
         } else {
           const l = currentLesson();
           const p = currentPhrase();
-          title = p ? getTargetText(p) : (l ? l.code : 'Assimil Alemão');
-          artist = '🇩🇪 Assimil Alemão' + (l ? (' • ' + l.code) : '');
+          title = p ? getTargetText(p) : (l ? l.code : 'Berliner Alltag');
+          artist = '🇩🇪 Berliner Alltag' + (l ? (' • ' + l.code) : '');
           album = STATE.playMode === 'dialogue' ? 'Looping Diálogo' : 'Looping Frase';
         }
 
@@ -2732,6 +2585,95 @@
       btn.textContent = STATE.keepScreenOn ? '🔆 Ativa' : '🔆 Tela';
     }
 
+    /* ===== TRIMMER UNIFICADO (BARRA ARRASTÁVEL + PASSO 0,1s) ===== */
+    function getTrimmerMaxDur() {
+      const l = currentLesson();
+      const p = currentPhrase();
+      let maxEnd = STATE.audioDuration || 0;
+      if (l && Array.isArray(l.phrases)) {
+        l.phrases.forEach(x => {
+          if (x.end > maxEnd) maxEnd = x.end;
+        });
+      }
+      if (p && p.end + 5 > maxEnd) maxEnd = p.end + 5;
+      return Math.max(10, maxEnd);
+    }
+
+    function renderTrimmerUI() {
+      const p = currentPhrase();
+      if (!p) return;
+      const maxDur = getTrimmerMaxDur();
+      const sPct = Math.max(0, Math.min(100, (p.start / maxDur) * 100));
+      const ePct = Math.max(sPct, Math.min(100, (p.end / maxDur) * 100));
+
+      const fill = document.getElementById('trimTrackFill');
+      const hStart = document.getElementById('trimHandleStart');
+      const hEnd = document.getElementById('trimHandleEnd');
+      const sVal = document.getElementById('cutStartVal');
+      const eVal = document.getElementById('cutEndVal');
+
+      if (fill) {
+        fill.style.left = sPct + '%';
+        fill.style.width = Math.max(0.8, ePct - sPct) + '%';
+      }
+      if (hStart) hStart.style.left = sPct + '%';
+      if (hEnd) hEnd.style.left = ePct + '%';
+      if (sVal) sVal.textContent = p.start.toFixed(2);
+      if (eVal) eVal.textContent = p.end.toFixed(2);
+    }
+
+    function initTrimmerDrag() {
+      const wrap = document.getElementById('trimTrackWrap');
+      const hStart = document.getElementById('trimHandleStart');
+      const hEnd = document.getElementById('trimHandleEnd');
+      if (!wrap || !hStart || !hEnd) return;
+
+      let activeHandle = null;
+
+      const updateFromClientX = (clientX) => {
+        const p = currentPhrase();
+        if (!p || !activeHandle) return;
+        const rect = wrap.getBoundingClientRect();
+        if (!rect.width) return;
+        const ratio = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+        const maxDur = getTrimmerMaxDur();
+        const sec = Number((Math.round(ratio * maxDur * 10) / 10).toFixed(2));
+        if (activeHandle === 'start') {
+          p.start = Math.max(0, Math.min(sec, Number((p.end - 0.1).toFixed(2))));
+        } else {
+          p.end = Math.min(maxDur, Math.max(sec, Number((p.start + 0.1).toFixed(2))));
+        }
+        renderTrimmerUI();
+        const tc = document.getElementById('timeChip');
+        if (tc) {
+          tc.textContent = p.start.toFixed(1) + '–' + p.end.toFixed(1) + 's' + (p.locked ? ' 🔒' : '');
+        }
+      };
+
+      const startDrag = (which, ev) => {
+        ev.preventDefault();
+        activeHandle = which;
+        try { ev.currentTarget.setPointerCapture(ev.pointerId); } catch (e) {}
+      };
+
+      hStart.addEventListener('pointerdown', ev => startDrag('start', ev));
+      hEnd.addEventListener('pointerdown', ev => startDrag('end', ev));
+
+      const onMove = ev => {
+        if (!activeHandle) return;
+        ev.preventDefault();
+        updateFromClientX(ev.clientX);
+      };
+
+      const onUp = () => {
+        activeHandle = null;
+      };
+
+      window.addEventListener('pointermove', onMove, { passive: false });
+      window.addEventListener('pointerup', onUp);
+      window.addEventListener('pointercancel', onUp);
+    }
+
     /* ===== INICIALIZAÇÃO ===== */
     window.addEventListener('DOMContentLoaded', () => {
       STATE.satAudioEl = document.getElementById('satAudioPlayer');
@@ -2740,6 +2682,7 @@
       bindSatAudioEvents();
       bindLadoBAudioEvents();
       initMediaSessionHandlers();
+      initTrimmerDrag();
 
       if (localStorage.getItem('am_theme_de') === 'light') {
         document.body.classList.add('light');
@@ -2972,6 +2915,7 @@
           STATE.audioLessonCode = lessonCode;
           document.getElementById('btnAudioStatus').textContent = sourceLabel === 'local' ? '🎵 Local' : '☁️ Drive';
           document.getElementById('audioHint').textContent = 'MP3 pronto (' + Math.round(STATE.audioDuration) + 's)';
+          renderTrimmerUI();
           showToast(sourceLabel === 'local' ? 'MP3 local carregado!' : ('Áudio ' + lessonCode + ' carregado do Drive!'));
         }
       };
@@ -3190,9 +3134,7 @@
         if (btn) btn.classList.toggle('selected', p.srs === g);
       });
 
-      document.getElementById('cutStartVal').textContent = p.start.toFixed(2);
-      document.getElementById('cutEndVal').textContent = p.end.toFixed(2);
-
+      renderTrimmerUI();
       renderLoopBanner();
 
       const mapGrid = document.getElementById('mapGrid');
@@ -3253,8 +3195,7 @@
         el.innerHTML = (done && !curr ? '✓' : String(i + 1).padStart(2, '0')) + dot;
       });
 
-      document.getElementById('cutStartVal').textContent = p.start.toFixed(2);
-      document.getElementById('cutEndVal').textContent = p.end.toFixed(2);
+      renderTrimmerUI();
 
       SRS_GRADES.forEach(g => {
         const btn = document.getElementById('srs' + g);
@@ -3610,13 +3551,19 @@
       const d = document.getElementById('cutDrawer');
       d.classList.toggle('open');
       document.getElementById('btnCutToggle').classList.toggle('on', d.classList.contains('open'));
+      if (d.classList.contains('open')) {
+        renderTrimmerUI();
+      }
     }
 
     function nudgeCut(which, delta) {
       const p = currentPhrase();
       if (!p) return;
-      if (which === 'start') p.start = Math.max(0, Number((p.start + delta).toFixed(2)));
-      else p.end = Math.max(p.start + 0.15, Number((p.end + delta).toFixed(2)));
+      if (which === 'start') {
+        p.start = Math.max(0, Math.min(Number((p.end - 0.1).toFixed(2)), Number((p.start + delta).toFixed(2))));
+      } else {
+        p.end = Math.max(Number((p.start + 0.1).toFixed(2)), Number((p.end + delta).toFixed(2)));
+      }
       renderAll();
     }
 
@@ -3762,7 +3709,7 @@
         .am_logExposureTime(l ? l.code : 'L001', Math.max(15, STATE.totalSeconds), startTime);
     }
 
-    /* ===== PODCAST & CANÇÃO (L001 A L050) ===== */
+    /* ===== PODCAST & CANÇÃO (L001 A L050 • FILTRO POR LIÇÃO + VER TODAS) ===== */
     function hideAllViews() {
       ['viewSat', 'viewTutor', 'viewLadoB', 'viewCinema'].forEach(id => {
         const el = document.getElementById(id);
@@ -3770,11 +3717,17 @@
       });
     }
 
+    function toggleLadoBScope() {
+      STATE.lbShowAll = !STATE.lbShowAll;
+      renderLadoBList();
+    }
+
     function openLadoBView() {
       stopAudio();
       stopTutorSpeech();
       stopMicRecording(true);
       clearCinemaPlayer();
+      STATE.lbShowAll = false;
       hideAllViews();
       document.getElementById('viewLadoB').classList.add('active');
       if (!STATE.lbLoaded) {
@@ -3810,6 +3763,7 @@
           updateLadoBStats();
           renderLadoBList();
           renderCinemaSelector();
+          if (typeof cm_updateSatRings === 'function') cm_updateSatRings();
           if (document.getElementById('viewCinema').classList.contains('active')) {
             renderCinemaStage();
           }
@@ -3873,6 +3827,21 @@
 
     function renderLadoBList() {
       const listEl = document.getElementById('lbList');
+      const currL = currentLesson();
+      const activeCode = currL ? String(currL.code || '').toUpperCase() : '';
+      const infoEl = document.getElementById('lbFilterInfo');
+      const scopeBtn = document.getElementById('btnLbScope');
+
+      if (infoEl) {
+        infoEl.textContent = STATE.lbShowAll
+          ? ('📚 Mostrando todas as lições (' + STATE.lbItems.length + ')')
+          : ('📌 Filtrado na lição ativa: ' + (activeCode || 'Todas'));
+      }
+      if (scopeBtn) {
+        scopeBtn.textContent = STATE.lbShowAll ? ('📌 Só ' + (activeCode || 'lição atual')) : '📚 Ver todas as lições';
+        scopeBtn.classList.toggle('active', STATE.lbShowAll);
+      }
+
       if (!STATE.lbConfigured) {
         listEl.innerHTML =
           '<div class="lb-empty">' +
@@ -3888,6 +3857,9 @@
 
       const q = String((document.getElementById('lbSearch') && document.getElementById('lbSearch').value) || '').trim().toLowerCase();
       const filtered = STATE.lbItems.filter(it => {
+        if (!STATE.lbShowAll && activeCode && !q && String(it.code || '').toUpperCase() !== activeCode) {
+          return false;
+        }
         if (q) {
           const hay = (it.code + ' ' + it.title).toLowerCase();
           if (hay.indexOf(q) === -1) return false;
@@ -3901,7 +3873,10 @@
       });
 
       if (!filtered.length) {
-        listEl.innerHTML = '<div class="lb-empty">Nenhuma lição encontrada com este filtro.</div>';
+        listEl.innerHTML =
+          '<div class="lb-empty">Nenhum áudio encontrado para ' + escapeHtml(STATE.lbShowAll ? 'este filtro' : (activeCode || 'esta lição')) + '.' +
+          (!STATE.lbShowAll ? '<br><button class="m-btn" style="margin-top:8px" onclick="toggleLadoBScope()">📚 Ver todas as lições</button>' : '') +
+          '</div>';
         return;
       }
 
@@ -3924,7 +3899,7 @@
           '<div class="lb-card' + (isCardCurr ? ' playing' : '') + '">' +
             '<div class="lb-card-top">' +
               '<span class="lb-code">' + escapeHtml(it.code) + '</span>' +
-              '<span class="lb-title">' + escapeHtml(it.title || 'Assimil Alemão') + '</span>' +
+              '<span class="lb-title">' + escapeHtml(it.title || 'Berliner Alltag') + '</span>' +
               '<span class="lb-status">' + escapeHtml(it.status || '') + '</span>' +
             '</div>' +
             '<div class="lb-tracks">' +
@@ -4131,6 +4106,7 @@
       updateLadoBStats();
       renderLadoBList();
       syncLadoBMiniPlayer();
+      if (typeof cm_updateSatRings === 'function') cm_updateSatRings();
 
       google.script.run
         .withSuccessHandler(() => {
@@ -4141,6 +4117,7 @@
           updateLadoBStats();
           renderLadoBList();
           syncLadoBMiniPlayer();
+          if (typeof cm_updateSatRings === 'function') cm_updateSatRings();
           showToast('Erro ao salvar na planilha: ' + err.message);
         })
         .am_toggleLadoBHeard(code, type, newVal);
@@ -4627,6 +4604,7 @@
       syncCinemaWatchedBtn(item);
       updateLadoBStats();
       renderCinemaSelector();
+      if (typeof cm_updateSatRings === 'function') cm_updateSatRings();
 
       google.script.run
         .withSuccessHandler(() => {
@@ -4637,6 +4615,7 @@
           syncCinemaWatchedBtn(item);
           updateLadoBStats();
           renderCinemaSelector();
+          if (typeof cm_updateSatRings === 'function') cm_updateSatRings();
           showToast('Erro ao salvar Cinema na planilha: ' + err.message);
         })
         .am_toggleLadoBHeard(code, 'video', newVal);
@@ -4666,7 +4645,7 @@
       const subEl = document.getElementById('cinemaSub');
 
       if (titleEl) {
-        titleEl.textContent = code + (item && item.title ? ' • ' + item.title : ' • Cena Assimil');
+        titleEl.textContent = code + (item && item.title ? ' • ' + item.title : ' • Cena Berliner Alltag');
       }
 
       if (vidId) {
@@ -5381,8 +5360,8 @@
       toastTimer = setTimeout(() => t.classList.remove('show'), 5000);
     }
   </script>
-  <link rel="stylesheet" href="cockpit_modulos.css?v=4.1" />
-  <script src="cockpit_modulos.js?v=4.1"></script>
+  <link rel="stylesheet" href="cockpit_modulos.css?v=5.7" />
+  <script src="cockpit_modulos.js?v=5.7"></script>
 </body>
 </html>
-<!-- === FIM DO ARQUIVO index.html (ALEMÃO V5.6) === -->
+<!-- === FIM DO ARQUIVO index.html (BERLINER ALLTAG V5.7.2) === -->
