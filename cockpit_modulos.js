@@ -1,20 +1,22 @@
 /* ============================================================================
- * COCKPIT MODULOS JS — BERLINER ALLTAG (ALEMÃO • V5.7.2 + DIÁRIO)
+ * COCKPIT MODULOS JS — BERLINER ALLTAG (ALEMÃO • V6.0.0) — PARTE 1/2
  * - White-label Berliner Alltag + CEFR (A0 → A1)
- * - Anéis circulares de progresso na Saturação (Exercícios, Podcast, Cinema, SRS)
+ * - Painel Deep dedicado (6 cartões com anéis circulares) + Cronograma Seg–Sáb
+ * - Exercícios/Pílulas em LISTA VERTICAL (zero scroll horizontal) + ☰ Pílulas
  * - Blocos 1–5 interativos (5 itens/bloco + trava ≥ 85% + Memória 100%)
  * - Bloco 6: Leitura Editorial vertical + Holofote duplo DE↔PT + Looping 🔁 + Cache local
  * - Bloco 7: Gramática Editorial (Explicação + Praticar) + Treino Gramática (+10)
  * - Pílula dedicada: 🔤 Pílula de Verbos (2 verbos × 4 tempos DE + Looping unificado)
  * - Pílula dedicada: 🔁 Padrões & Looping (2 frases × 5 = 10 com looping/maratona)
  * - 🎮 Desafio Interativo (8 mecânicas) + SRS Geral em Flashcard (Active Recall)
- * - Modal Tutor IA (Gemini + Claude + Prompt nativo DE + [DIARIO])
+ * - Modal Tutor IA (Praktika 70/30 + Gemini + Claude + [DIARIO])
  * - Diário de Conversação (Aba 8_Diario_Conversacao) integrado ao Boletim
  * ============================================================================ */
 
 const CM_STATE = {
   lastTutorPrompt: '',
   exBlock: 1,
+  exListOpen: true,
   readingCache: {},
   readingSpot: true,
   readingShowPt: true,
@@ -81,6 +83,15 @@ const CM_STATE = {
   chIntruder: null,
   clipStopTimer: null
 };
+
+const CM_CRONO_DAYS = [
+  { id: 'seg', dia: 'Segunda-feira', tag: 'Saturação + SRS', desc: 'Saturação em looping da lição ativa + notas iniciais no SRS (1–5) + caderno manuscrito.' },
+  { id: 'ter', dia: 'Terça-feira', tag: 'Blocos 1–3', desc: 'Revisão SRS vencido + Blocos 1 (V/F), 2 (Radar) e 3 (Fatiar) na lista vertical.' },
+  { id: 'qua', dia: 'Quarta-feira', tag: 'Memória + Eco', desc: 'Bloco 4 (Memória Auditiva) + Bloco 5 (Eco/Microfone) + Praktika 70/30.' },
+  { id: 'qui', dia: 'Quinta-feira', tag: 'Leitura + Gramática', desc: 'Bloco 6 (Leitura com Holofote) + Bloco 7 (Gramática) + Pílula de Verbos.' },
+  { id: 'sex', dia: 'Sexta-feira', tag: 'Padrões + Prova', desc: 'Padrões & Looping (10 frases) + Prova dos 50 exercícios na planilha (meta ≥ 85%).' },
+  { id: 'sab', dia: 'Sábado', tag: 'Consolidar + Vídeo', desc: 'Zerar SRS (notas 1–3) + Podcast/Cinema + Check-in semanal em vídeo (2 min).' }
+];
 
 const CM_READ_AUDIO = {
   el: null,
@@ -293,7 +304,7 @@ function cm_toggleAutoNextPause() {
   if (btnEl) btnEl.textContent = CM_AUTO_NEXT.paused ? '▶ Retomar' : '⏸ Pausar';
 }
 
-/* ===== BOOTSTRAP DOS CARDS, VIEWS, MODAL TUTOR IA & DIÁRIO ===== */
+/* ===== BOOTSTRAP V6.0.0: PAINEL DEEP (6 CARTÕES), CRONOGRAMA SEG–SÁB E LISTA VERTICAL ===== */
 (function cm_bootstrap() {
   document.addEventListener('pointerdown', (e) => {
     if (e && typeof e.clientX === 'number' && typeof e.clientY === 'number') {
@@ -302,36 +313,55 @@ function cm_toggleAutoNextPause() {
     }
   }, { passive: true });
 
-  const tutorSub = document.getElementById('tutorBannerSub');
-  if (tutorSub) tutorSub.textContent = 'Gemini • Claude';
-
+  const appEl = document.querySelector('.app');
   const heroGrid = document.querySelector('#viewSat .hero-grid');
-  if (heroGrid && !document.getElementById('cardExercicios')) {
-    heroGrid.insertAdjacentHTML('beforeend',
-      '<div id="cardExercicios" class="hero-card ex-banner" onclick="cm_openExercisesView()">' +
-        '<div class="hero-head"><div class="ex-ico">🎯</div><div class="tutor-title">Exercícios</div></div>' +
-        '<div class="tutor-sub">Blocos + Desafio</div>' +
-      '</div>' +
-      '<div id="cardSrsGeral" class="hero-card srsg-banner" onclick="cm_openSrsGlobalView()">' +
-        '<div class="hero-head"><div class="srsg-ico">🧠</div><div class="tutor-title">SRS Geral</div></div>' +
-        '<div class="tutor-sub" id="srsGlobalBannerSub">Revisão global</div>' +
-      '</div>' +
-      '<div id="cardBoletim" class="hero-card bol-banner" onclick="cm_openBoletimView()">' +
-        '<div class="hero-head"><div class="bol-ico">📊</div><div class="tutor-title">Boletim</div></div>' +
-        '<div class="tutor-sub">Telemetria A0→A1</div>' +
+
+  if (heroGrid && !document.getElementById('topNavStrip')) {
+    heroGrid.insertAdjacentHTML(
+      'beforebegin',
+      '<div id="topNavStrip" class="top-nav-strip">' +
+        '<button type="button" class="top-nav-btn deep-btn" onclick="cm_openDeepView()">⚡ Painel Deep (6)</button>' +
+        '<button type="button" class="top-nav-btn crono-btn" onclick="cm_openCronoView()">📅 Seg–Sáb</button>' +
       '</div>'
     );
+    heroGrid.style.display = 'none';
   }
 
-  const appEl = document.querySelector('.app');
-  if (appEl && !document.getElementById('viewExercises')) {
+  if (appEl && !document.getElementById('viewDeep')) {
     appEl.insertAdjacentHTML('beforeend',
-      '<div id="viewExercises" class="view">' +
+      '<div id="viewDeep" class="view">' +
         '<div class="tutor-top">' +
           '<button class="t-back" onclick="cm_returnHome()">← Saturação</button>' +
+          '<div class="deep-head-title" id="deepHeadTitle">⚡ Painel Deep • 6 Cartões</div>' +
+          '<div style="display:flex;gap:5px;">' +
+            '<button class="t-back" onclick="cm_openCronoView()">📅 Seg–Sáb</button>' +
+            '<button class="t-back cm-theme-ico" onclick="toggleTheme()">☀️</button>' +
+          '</div>' +
+        '</div>' +
+        '<div class="deep-body">' +
+          '<div id="deepGrid6" class="deep-grid-6"></div>' +
+        '</div>' +
+      '</div>' +
+
+      '<div id="viewCrono" class="view">' +
+        '<div class="tutor-top">' +
+          '<button class="t-back" onclick="cm_returnHome()">← Saturação</button>' +
+          '<div class="crono-head-title">📅 Cronograma • Seg–Sáb</div>' +
+          '<div style="display:flex;gap:5px;">' +
+            '<button class="t-back" onclick="cm_resetCrono()" title="Zerar semana">🔄 Zerar</button>' +
+            '<button class="t-back cm-theme-ico" onclick="toggleTheme()">☀️</button>' +
+          '</div>' +
+        '</div>' +
+        '<div id="cronoBody" class="crono-body"></div>' +
+      '</div>' +
+
+      '<div id="viewExercises" class="view">' +
+        '<div class="tutor-top">' +
+          '<button class="t-back" onclick="cm_openDeepView()">← Deep</button>' +
           '<div class="ex-head-title" id="exHeadTitle">🎯 Exercícios</div>' +
           '<div style="display:flex;gap:5px;">' +
-            '<button class="t-back" id="btnExReset" onclick="cm_resetLocalBlocks()" title="Zerar progresso local dos Blocos 1–5">🔄 Zerar</button>' +
+            '<button class="t-back" id="btnExListToggle" style="display:none" onclick="cm_showExList()">☰ Pílulas</button>' +
+            '<button class="t-back" id="btnExReset" onclick="cm_resetLocalBlocks()" title="Zerar progresso local dos Blocos 1–5">🔄</button>' +
             '<button class="t-back cm-theme-ico" onclick="toggleTheme()">☀️</button>' +
           '</div>' +
         '</div>' +
@@ -345,15 +375,15 @@ function cm_toggleAutoNextPause() {
           '<button class="blk-pill" data-b="7" onclick="cm_selectExBlock(7)">Bloco 7 • 📘 Gramática</button>' +
           '<button class="blk-pill drill-pill" data-b="9" onclick="cm_selectExBlock(9)">✍️ Treino Gramática</button>' +
           '<button class="blk-pill verbs-pill" data-b="11" onclick="cm_selectExBlock(11)">🔤 Pílula de Verbos</button>' +
-          '<button class="blk-pill pattern-pill" data-b="10" onclick="cm_selectExBlock(10)">🔁 Padrões & Looping</button>' +
+          '<button class="blk-pill pattern-pill" data-b="10" onclick="cm_selectExBlock(10)">🔁 Padrões &amp; Looping</button>' +
           '<button class="blk-pill challenge-pill" data-b="8" onclick="cm_selectExBlock(8)">🎮 Desafio Interativo</button>' +
         '</div>' +
-        '<div id="exBody" class="ex-body"></div>' +
+        '<div id="exBody" class="ex-body hidden-stage"></div>' +
       '</div>' +
 
       '<div id="viewSrsGlobal" class="view">' +
         '<div class="tutor-top">' +
-          '<button class="t-back" onclick="cm_returnHome()">← Saturação</button>' +
+          '<button class="t-back" onclick="cm_openDeepView()">← Deep</button>' +
           '<div class="srsg-head-title">🧠 SRS Geral • Flashcard</div>' +
           '<div style="display:flex;gap:5px;">' +
             '<button class="t-back" id="btnSrsGMode" onclick="cm_cycleSrsGlobalFilter()">🔥 Vencidas</button>' +
@@ -365,7 +395,7 @@ function cm_toggleAutoNextPause() {
 
       '<div id="viewBoletim" class="view">' +
         '<div class="tutor-top">' +
-          '<button class="t-back" onclick="cm_returnHome()">← Saturação</button>' +
+          '<button class="t-back" onclick="cm_openDeepView()">← Deep</button>' +
           '<div class="bol-head-title">📊 Boletim Geral • A0 → A1</div>' +
           '<div style="display:flex;gap:5px;">' +
             '<button class="t-back" onclick="cm_loadBoletimData(true)">🔄</button>' +
@@ -381,18 +411,16 @@ function cm_toggleAutoNextPause() {
 
       '<div id="tutorLaunchModal" class="ai-modal-backdrop" style="display:none" onclick="if(event.target===this)cm_closeTutorModal()">' +
         '<div class="ai-modal-card">' +
-          '<span class="ai-modal-badge">✓ Prompt copiado!</span>' +
+          '<span class="ai-modal-badge">✓ Contexto Praktika 70/30 copiado!</span>' +
           '<h3 style="margin:0;font-size:18px;font-weight:900">🎙️ Tutor IA • Conversação Nativa</h3>' +
-          '<p id="tutorPromptMsg" style="margin:0;font-size:13.5px;color:var(--muted);line-height:1.45">Prompt nativo da Alemanha copiado. Escolha abaixo qual IA abrir e cole a conversa.</p>' +
+          '<p id="tutorPromptMsg" style="margin:0;font-size:13.5px;color:var(--muted);line-height:1.45">Prompt nativo da Alemanha (70/30) copiado. Cole no Praktika, Gemini ou Claude.</p>' +
+          '<button type="button" class="ai-modal-btn praktika" onclick="cm_copyLastTutorPrompt()">📋 Copiar Contexto p/ Praktika</button>' +
           '<div class="ai-modal-actions">' +
             '<a class="ai-modal-btn gemini" href="https://gemini.google.com/app" target="_blank" rel="noopener" onclick="cm_closeTutorModal()" style="text-decoration:none">🚀 Abrir Gemini</a>' +
             '<a class="ai-modal-btn claude" href="https://claude.ai/new" target="_blank" rel="noopener" onclick="cm_closeTutorModal()" style="text-decoration:none">✨ Abrir Claude</a>' +
           '</div>' +
           '<button type="button" id="btnOpenDiaryModal" class="ai-modal-btn diary-btn" onclick="cm_openDiaryModal()">💾 Registrar Feedback da Conversa</button>' +
-          '<div class="ai-modal-actions">' +
-            '<button type="button" class="ai-modal-btn" onclick="cm_copyLastTutorPrompt()">📋 Copiar novamente</button>' +
-            '<button type="button" class="ai-modal-btn" onclick="cm_closeTutorModal()">Fechar</button>' +
-          '</div>' +
+          '<button type="button" class="ai-modal-btn" onclick="cm_closeTutorModal()">Fechar</button>' +
         '</div>' +
       '</div>' +
 
@@ -404,13 +432,13 @@ function cm_toggleAutoNextPause() {
           '</div>' +
           '<div class="diary-form">' +
             '<div>' +
-              '<label class="diary-lbl">1. Cole aqui a resposta final do Gemini ou Claude (leitura automática):</label>' +
+              '<label class="diary-lbl">1. Cole aqui a resposta final (leitura automática):</label>' +
               '<textarea id="diaryRawInput" class="diary-textarea" placeholder="Cole o feedback completo (ou o bloco [DIARIO])..." oninput="cm_parseDiaryPaste()"></textarea>' +
             '</div>' +
             '<div class="diary-row">' +
               '<div>' +
                 '<label class="diary-lbl">IA utilizada</label>' +
-                '<select id="diaryAiSelect" class="diary-input"><option value="Gemini">Gemini</option><option value="Claude">Claude</option></select>' +
+                '<select id="diaryAiSelect" class="diary-input"><option value="Praktika">Praktika</option><option value="Gemini">Gemini</option><option value="Claude">Claude</option></select>' +
               '</div>' +
               '<div>' +
                 '<label class="diary-lbl">Nota (0 a 10)</label>' +
@@ -439,10 +467,35 @@ function cm_toggleAutoNextPause() {
     );
   }
 
+  const deepGrid = document.getElementById('deepGrid6');
+  if (deepGrid && !document.getElementById('cardExercicios')) {
+    ['cardTutor', 'cardLadoB', 'cardCinema'].forEach(id => {
+      const card = document.getElementById(id);
+      if (card) deepGrid.appendChild(card);
+    });
+    deepGrid.insertAdjacentHTML('beforeend',
+      '<div id="cardExercicios" class="hero-card ex-banner" onclick="cm_openExercisesView()">' +
+        '<div class="hero-head"><div class="ex-ico">🎯</div><div class="tutor-title">Exercícios</div></div>' +
+        '<div class="tutor-sub">Pílulas na vertical</div>' +
+      '</div>' +
+      '<div id="cardSrsGeral" class="hero-card srsg-banner" onclick="cm_openSrsGlobalView()">' +
+        '<div class="hero-head"><div class="srsg-ico">🧠</div><div class="tutor-title">SRS Geral</div></div>' +
+        '<div class="tutor-sub" id="srsGlobalBannerSub">Revisão global</div>' +
+      '</div>' +
+      '<div id="cardBoletim" class="hero-card bol-banner" onclick="cm_openBoletimView()">' +
+        '<div class="hero-head"><div class="bol-ico">📊</div><div class="tutor-title">Boletim</div></div>' +
+        '<div class="tutor-sub">Telemetria A0→A1</div>' +
+      '</div>'
+    );
+  }
+
+  const tutorSub = document.getElementById('tutorBannerSub');
+  if (tutorSub) tutorSub.textContent = 'Praktika • Gemini • Claude';
+
   const origHideAll = window.hideAllViews;
   window.hideAllViews = function() {
     if (typeof origHideAll === 'function') origHideAll();
-    ['viewExercises', 'viewSrsGlobal', 'viewBoletim'].forEach(id => {
+    ['viewDeep', 'viewCrono', 'viewExercises', 'viewSrsGlobal', 'viewBoletim'].forEach(id => {
       const el = document.getElementById(id);
       if (el) el.classList.remove('active');
     });
@@ -466,7 +519,80 @@ function cm_toggleAutoNextPause() {
   window.openTutorView = cm_launchTutorGemini;
 })();
 
-/* ===== ANÉIS CIRCULARES DE PROGRESSO NA SATURAÇÃO (0–100% → ✓ VERDE) ===== */
+/* ===== PAINEL DEEP (6 CARTÕES) & CRONOGRAMA DEDICADO (SEG–SÁB) ===== */
+function cm_openDeepView() {
+  cm_stopReadingAudio();
+  stopAudio();
+  pauseLadoBAudio();
+  clearCinemaPlayer();
+  hideAllViews();
+  const l = currentLesson();
+  const titleEl = document.getElementById('deepHeadTitle');
+  if (titleEl) titleEl.textContent = '⚡ Painel Deep • ' + (l ? l.code : 'L001');
+  document.getElementById('viewDeep').classList.add('active');
+  cm_updateGlobalSrsBadge();
+  cm_updateSatRings();
+}
+
+function cm_openCronoView() {
+  cm_stopReadingAudio();
+  stopAudio();
+  pauseLadoBAudio();
+  clearCinemaPlayer();
+  hideAllViews();
+  document.getElementById('viewCrono').classList.add('active');
+  cm_renderCrono();
+}
+
+function cm_renderCrono() {
+  const body = document.getElementById('cronoBody');
+  if (!body) return;
+  let saved = {};
+  try { saved = JSON.parse(localStorage.getItem('cm_crono_de_v6') || '{}'); } catch (e) {}
+  const doneCount = CM_CRONO_DAYS.filter(d => Boolean(saved[d.id])).length;
+  const l = currentLesson(), code = l ? l.code : 'L001';
+
+  body.innerHTML =
+    '<div class="crono-summary">' +
+      '<div>' +
+        '<div class="ed-kicker">CADÊNCIA SEMANAL • ' + escapeHtml(code) + '</div>' +
+        '<div style="font-size:15px;font-weight:900;margin-top:2px">' + doneCount + '/6 dias concluídos</div>' +
+      '</div>' +
+      '<button type="button" class="ed-btn primary" onclick="cm_openDeepView()">⚡ Abrir Painel Deep</button>' +
+    '</div>' +
+    '<div class="crono-list">' +
+      CM_CRONO_DAYS.map(item => {
+        const ck = Boolean(saved[item.id]);
+        return (
+          '<div class="crono-card' + (ck ? ' checked' : '') + '" onclick="cm_toggleCronoDay(\'' + item.id + '\')">' +
+            '<div class="crono-check">' + (ck ? '✓' : '') + '</div>' +
+            '<div>' +
+              '<div class="crono-day-row"><span class="crono-day">' + item.dia + '</span><span class="crono-tag">' + item.tag + '</span></div>' +
+              '<div class="crono-desc">' + item.desc + '</div>' +
+            '</div>' +
+          '</div>'
+        );
+      }).join('') +
+    '</div>';
+}
+
+function cm_toggleCronoDay(id) {
+  let saved = {};
+  try { saved = JSON.parse(localStorage.getItem('cm_crono_de_v6') || '{}'); } catch (e) {}
+  saved[id] = !saved[id];
+  localStorage.setItem('cm_crono_de_v6', JSON.stringify(saved));
+  if (saved[id]) cm_playFxTone(true);
+  cm_renderCrono();
+}
+
+function cm_resetCrono() {
+  if (!confirm('Zerar os checkmarks da semana (Seg–Sáb)?')) return;
+  localStorage.removeItem('cm_crono_de_v6');
+  cm_renderCrono();
+  showToast('📅 Semana zerada!');
+}
+
+/* ===== ANÉIS CIRCULARES DE PROGRESSO (0–100% → ✓ VERDE) ===== */
 function cm_renderRingHtml(pct, colorVar) {
   const safe = Math.max(0, Math.min(100, Math.round(Number(pct) || 0)));
   const done = safe >= 100;
@@ -580,7 +706,7 @@ function cm_resetLocalBlocks() {
   CM_STATE.exBlock = 1;
   cm_renderExStrip();
   cm_updateSatRings();
-  cm_loadCurrentExBlock(true);
+  cm_showExList();
   showToast('🔄 Blocos 1–5 de ' + code + ' zerados!');
 }
 
@@ -1002,24 +1128,25 @@ function cm_returnHome() {
   renderAll();
 }
 
-/* ===== CARD 1: TUTOR IA (MODAL PRIMEIRO + GEMINI/CLAUDE + PROMPT NATIVO DE + [DIARIO]) ===== */
+/* ===== CARD 1: TUTOR IA (PRAKTIKA 70/30 + GEMINI/CLAUDE + [DIARIO]) ===== */
 function cm_launchTutorGemini() {
   const l = currentLesson();
   if (!l) { showToast('Aguarde as lições carregarem.'); return; }
   const dialogos = l.phrases.map(p => '- ' + getTargetText(p)).join('\n');
   const prompt =
-    'Você é um falante nativo da Alemanha (alemão padrão / Hochdeutsch autêntico, natural do cotidiano em Berlim), atuando como parceiro de conversação em um roleplay interativo e dinâmico. Use exclusivamente sotaque, pronúncia, ritmo e entonação 100% nativos da Alemanha — sem nenhum sotaque estrangeiro ou brasileiro, soando como um alemão falando naturalmente no dia a dia.\n\n' +
+    'Você é um falante nativo da Alemanha (alemão padrão / Hochdeutsch autêntico, natural do cotidiano em Berlim), atuando como parceiro de conversação no Praktika em um roleplay interativo e dinâmico. Use exclusivamente sotaque, pronúncia, ritmo e entonação 100% nativos da Alemanha — sem nenhum sotaque estrangeiro ou brasileiro, soando como um alemão falando naturalmente no dia a dia.\n\n' +
     'CONTEXTO DA LIÇÃO ATUAL:\n' +
     'Curso: Berliner Alltag • Lição ' + l.code + '\n' +
-    'Diálogos e vocabulário de referência:\n' + dialogos + '\n\n' +
-    'REGRAS DO BATE-BOLA (SIGA RIGOROSAMENTE):\n' +
-    '1. Idioma exclusivo: Fale APENAS em alemão durante toda a conversa. Não traduza, não dê dicas de resposta e não explique gramática no meio do diálogo.\n' +
-    '2. Vocabulário fechado: Baseie suas falas e perguntas estritamente nas estruturas, expressões e situações dos diálogos acima (nível compatível com a lição atual).\n' +
-    '3. Fluxo contínuo (nunca deixe no vácuo): A cada resposta minha, reaja de forma natural e curta (1 a 2 frases) e emende IMEDIATAMENTE uma nova pergunta ou provocação do contexto para manter o bate-bola vivo.\n' +
-    '4. Sem correções no meio: Se eu errar algo, não me corrija na hora e não quebre o personagem — apenas continue a conversa naturalmente (guarde os erros para o final).\n' +
-    '5. Encerramento e Feedback: Assim que eu escrever ou disser "fim", encerre o roleplay, mude para o português e me entregue um feedback objetivo contendo:\n' +
-    '   - O que eu acertei bem;\n' +
-    '   - Os erros que cometi (com a forma correta e natural em alemão);\n' +
+    'Diálogos e vocabulário-alvo de referência:\n' + dialogos + '\n\n' +
+    'REGRAS DO BATE-BOLA — MODO IMPREVISIBILIDADE CONTROLADA (REGRA 70/30):\n' +
+    '1. Idioma exclusivo: Fale APENAS em alemão durante toda a conversa.\n' +
+    '2. Regra 70/30 desde o 1º turno: Mantenha 70% ancorado nos blocos e situações da lição acima, e injete 30% de pequenas quebras de previsibilidade (ex.: falta de estoque, mudança de plano, pergunta de confirmação, tom mais apressado ou educado).\n' +
+    '3. Turnos curtos e fluxo contínuo: Responda em 1 a 2 frases curtas e termine SEMPRE com uma nova pergunta ou provocação do contexto para manter o bate-bola vivo.\n' +
+    '4. Reparo objetivo + re-ataque (sem aula longa): Se eu cometer um erro crítico, dê apenas uma correção curta + 1 alternativa natural e peça para eu repetir a resposta dentro da cena, reutilizando o vocabulário-alvo em variações leves.\n' +
+    '5. Encerramento e Feedback: Assim que eu escrever ou disser "fim", encerre o roleplay, mude para o português e me entregue:\n' +
+    '   - 3 estruturas que eu já puxei bem;\n' +
+    '   - 2 erros recorrentes (com a forma natural em alemão);\n' +
+    '   - 1 frase-alvo para eu refazer na próxima rodada;\n' +
     '   - Uma nota de 0 a 10 para a minha fluidez na lição.\n' +
     '   - Ao final, inclua exatamente este bloco de resumo para eu salvar no meu diário:\n' +
     '[DIARIO]\n' +
@@ -1028,7 +1155,7 @@ function cm_launchTutorGemini() {
     'Erros: resumo curto\n' +
     'Foco: principal ponto de melhoria\n' +
     '[/DIARIO]\n\n' +
-    'Comece agora iniciando a cena com a primeira fala/pergunta em alemão, curta e direta.';
+    'Comece agora iniciando a cena com a primeira fala/pergunta em alemão, curta, direta e já com uma leve quebra de previsibilidade.';
 
   CM_STATE.lastTutorPrompt = prompt;
   startSessionRec(false);
@@ -1037,7 +1164,7 @@ function cm_launchTutorGemini() {
   }
   const msgEl = document.getElementById('tutorPromptMsg');
   if (msgEl) {
-    msgEl.innerHTML = 'Prompt nativo da <b>' + escapeHtml(l.code) + '</b> (' + l.phrases.length + ' frases) copiado com bloco <b>[DIARIO]</b>. Escolha sua IA abaixo e, ao terminar, volte e toque em <b>Registrar Feedback</b>.';
+    msgEl.innerHTML = 'Contexto <b>Praktika 70/30</b> da <b>' + escapeHtml(l.code) + '</b> (' + l.phrases.length + ' frases) copiado com bloco <b>[DIARIO]</b>. Cole no Praktika, Gemini ou Claude e, ao terminar, volte e toque em <b>Registrar Feedback</b>.';
   }
   const modal = document.getElementById('tutorLaunchModal');
   if (modal) modal.style.display = 'flex';
@@ -1051,7 +1178,7 @@ function cm_closeTutorModal() {
 function cm_copyLastTutorPrompt() {
   if (!CM_STATE.lastTutorPrompt || !navigator.clipboard) return;
   navigator.clipboard.writeText(CM_STATE.lastTutorPrompt)
-    .then(() => showToast('📋 Prompt copiado novamente!'))
+    .then(() => showToast('📋 Contexto Praktika 70/30 copiado!'))
     .catch(() => {});
 }
 
@@ -1097,7 +1224,7 @@ function cm_submitDiaryFeedback() {
   const btn = document.getElementById('btnSaveDiary');
   const payload = {
     lessonCode: code,
-    aiName: (document.getElementById('diaryAiSelect') && document.getElementById('diaryAiSelect').value) || 'Gemini',
+    aiName: (document.getElementById('diaryAiSelect') && document.getElementById('diaryAiSelect').value) || 'Praktika',
     score: (document.getElementById('diaryScoreInput') && document.getElementById('diaryScoreInput').value) || '0',
     strengths: (document.getElementById('diaryStrengthsInput') && document.getElementById('diaryStrengthsInput').value) || '',
     errors: (document.getElementById('diaryErrorsInput') && document.getElementById('diaryErrorsInput').value) || '',
@@ -1122,7 +1249,7 @@ function cm_submitDiaryFeedback() {
     .am_saveConversationFeedback(payload);
 }
 
-/* ===== CARD 4: EXERCÍCIOS (BLOCOS 1–5 + 6 LEITURA + 7 GRAMÁTICA + 9 TREINO + 11 VERBOS + 10 PADRÕES + 8 DESAFIO) ===== */
+/* ===== CARD 4: EXERCÍCIOS (LISTA VERTICAL → PÍLULA ABERTA) ===== */
 function cm_isExBlockUnlocked(b) {
   if (b === 1 || b === 7 || b === 8 || b === 9 || b === 10 || b === 11) return true;
   const l = currentLesson(), code = l ? l.code : 'L001';
@@ -1133,6 +1260,18 @@ function cm_isExBlockUnlocked(b) {
   return true;
 }
 
+function cm_showExList() {
+  cm_stopReadingAudio();
+  CM_STATE.exListOpen = true;
+  const strip = document.getElementById('exBlocksStrip');
+  const body = document.getElementById('exBody');
+  const btn = document.getElementById('btnExListToggle');
+  if (strip) strip.classList.remove('collapsed');
+  if (body) body.classList.add('hidden-stage');
+  if (btn) btn.style.display = 'none';
+  cm_renderExStrip();
+}
+
 function cm_openExercisesView() {
   stopAudio(); pauseLadoBAudio(); clearCinemaPlayer(); startSessionRec(false);
   hideAllViews();
@@ -1140,8 +1279,7 @@ function cm_openExercisesView() {
   const l = currentLesson();
   document.getElementById('exHeadTitle').textContent = '🎯 Exercícios • ' + (l ? l.code : 'L001');
   if (!cm_isExBlockUnlocked(CM_STATE.exBlock)) CM_STATE.exBlock = 1;
-  cm_renderExStrip();
-  cm_loadCurrentExBlock(false);
+  cm_showExList();
 }
 
 function cm_selectExBlock(b) {
@@ -1156,6 +1294,13 @@ function cm_selectExBlock(b) {
   }
   cm_stopReadingAudio();
   CM_STATE.exBlock = b;
+  CM_STATE.exListOpen = false;
+  const strip = document.getElementById('exBlocksStrip');
+  const body = document.getElementById('exBody');
+  const btn = document.getElementById('btnExListToggle');
+  if (strip) strip.classList.add('collapsed');
+  if (body) body.classList.remove('hidden-stage');
+  if (btn) btn.style.display = 'inline-flex';
   cm_renderExStrip();
   cm_loadCurrentExBlock(false);
 }
@@ -1180,16 +1325,11 @@ function cm_renderExStrip() {
     const b = Number(btn.dataset.b);
     const unlocked = cm_isExBlockUnlocked(b);
     const passed = b <= 5 && Boolean(prog[b] && prog[b].passed);
-    btn.classList.toggle('active', b === CM_STATE.exBlock);
+    btn.classList.toggle('active', b === CM_STATE.exBlock && !CM_STATE.exListOpen);
     btn.classList.toggle('locked', !unlocked);
     btn.classList.toggle('passed', passed);
-    if (b <= 5) {
-      btn.textContent = names[b] + (passed ? ' ✓' : (!unlocked ? ' 🔒' : ''));
-    } else if (b === 6) {
-      btn.textContent = names[6] + (!unlocked ? ' 🔒' : '');
-    } else {
-      btn.textContent = names[b];
-    }
+    const badge = passed ? '✓' : (!unlocked ? '🔒' : '▸');
+    btn.innerHTML = '<span>' + names[b] + '</span><span>' + badge + '</span>';
   });
 }
 
@@ -1297,7 +1437,7 @@ function cm_loadCurrentExBlock(forceRefresh) {
         cm_renderPatternBlock(res.data, code);
       })
       .withFailureHandler(err => {
-        body.innerHTML = '<div class="lb-empty">⚠️ Erro em Padrões & Looping: ' + escapeHtml(err.message) + '</div>';
+        body.innerHTML = '<div class="lb-empty">⚠️ Erro em Padrões &amp; Looping: ' + escapeHtml(err.message) + '</div>';
       })
       .am_getPatternDrills(code, Boolean(forceRefresh));
   } else {
@@ -1572,6 +1712,7 @@ function cm_renderVerbsBlock(d, code) {
       '</div>' +
     '</div>';
 }
+/* === FIM DA PARTE 1/2 — AGUARDE A PARTE 2/2 === */
 /* ============================================================================
  * BLOCO 1 • ⚡ BATE-BOLA AUDITIVO (VERDADEIRO OU FALSO — 5 EXERCÍCIOS)
  * ============================================================================ */
@@ -3192,7 +3333,7 @@ function cm_injectDiaryInBoletim() {
           (it.focus ? '<div style="color:var(--accent)"><b>🎯 Foco:</b> ' + escapeHtml(it.focus) + '</div>' : '') +
         '</div>'
       ).join('')
-    : '<div style="font-size:12px;color:var(--muted)">Nenhuma conversa registrada ainda. Ao terminar um diálogo no Gemini ou Claude, toque em <b>Tutor IA → 💾 Registrar Feedback</b>.</div>';
+    : '<div style="font-size:12px;color:var(--muted)">Nenhuma conversa registrada ainda. Ao terminar um diálogo no Praktika, Gemini ou Claude, toque em <b>Tutor IA → 💾 Registrar Feedback</b>.</div>';
 
   body.insertAdjacentHTML(
     'beforeend',
@@ -3215,4 +3356,4 @@ function cm_inspectBoletimLesson(code) {
   document.getElementById('bolTabLesson').classList.add('active');
   cm_loadBoletimData(true);
 }
-// === FIM DO ARQUIVO cockpit_modulos.js (BERLINER ALLTAG V5.7.2 + DIÁRIO) ===
+// === FIM DO ARQUIVO cockpit_modulos.js (BERLINER ALLTAG V6.0.0) ===
