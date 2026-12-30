@@ -1930,6 +1930,14 @@
   </style>
 </head>
 <body>
+  <div id="splashScreen" class="splash-screen">
+    <div class="splash-brand">
+      <div class="splash-line">BERLINER</div>
+      <div class="splash-line">ALLTAG</div>
+      <div class="splash-diag">German</div>
+    </div>
+  </div>
+
   <div class="app">
     <audio id="satAudioPlayer" playsinline webkit-playsinline preload="auto" style="display:none"></audio>
     <audio id="tutorAudioPlayer" playsinline webkit-playsinline preload="none" style="display:none"></audio>
@@ -1947,14 +1955,14 @@
       </div>
 
       <div class="sat-body">
-        <!-- 3 CARDS NO TOPO: TUTOR IA + PODCAST & CANÇÃO + CINEMA -->
+        <!-- 3 CARDS NO TOPO (MOVIDOS PARA O PAINEL DEEP PELO cockpit_modulos.js V6.0.0) -->
         <div class="hero-grid">
           <div id="cardTutor" class="hero-card tutor-banner" onclick="openTutorView()">
             <div class="hero-head">
               <div class="tutor-ico">🎙️</div>
               <div class="tutor-title">Tutor IA</div>
             </div>
-            <div class="tutor-sub" id="tutorBannerSub">Gemini • Claude</div>
+            <div class="tutor-sub" id="tutorBannerSub">Praktika • Gemini • Claude</div>
           </div>
 
           <div id="cardLadoB" class="hero-card ladob-banner" onclick="openLadoBView()">
@@ -2279,6 +2287,7 @@
 
     <div id="toast" class="toast"></div>
   </div>
+<!-- === FIM DA PARTE 1/2 — AGUARDE A PARTE 2/2 === -->
   <script>
     /* ===== PONTE GITHUB PAGES → GOOGLE APPS SCRIPT (ALEMÃO • BERLINER ALLTAG) ===== */
     const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbwopMqaGYBWQxZ1N-rstH3Av-STaddNaT5xMo1ObgV7OJtfKO0OgSm2v3-QAH26GM63DQ/exec';
@@ -2682,7 +2691,7 @@
       window.addEventListener('pointercancel', onUp);
     }
 
-    /* ===== INICIALIZAÇÃO ===== */
+    /* ===== INICIALIZAÇÃO + SPLASH 2.4s ===== */
     window.addEventListener('DOMContentLoaded', () => {
       STATE.satAudioEl = document.getElementById('satAudioPlayer');
       STATE.tutorAudioEl = document.getElementById('tutorAudioPlayer');
@@ -2691,6 +2700,11 @@
       bindLadoBAudioEvents();
       initMediaSessionHandlers();
       initTrimmerDrag();
+
+      setTimeout(() => {
+        const sp = document.getElementById('splashScreen');
+        if (sp) sp.classList.add('hide');
+      }, 2400);
 
       if (localStorage.getItem('am_theme_de') === 'light') {
         document.body.classList.add('light');
@@ -2765,7 +2779,7 @@
       btn.classList.toggle('hidden-pt', STATE.hidePt);
     }
 
-    /* ===== BARRA DE CARREGAMENTO PROPORCIONAL A "CARREGANDO..." (V5.7.3) ===== */
+    /* ===== BARRA DE CARREGAMENTO PROPORCIONAL A "CARREGANDO..." ===== */
     let bootProgTimer = null;
     let bootProgPct = 0;
 
@@ -5405,8 +5419,8 @@
       toastTimer = setTimeout(() => t.classList.remove('show'), 5000);
     }
   </script>
-  <link rel="stylesheet" href="cockpit_modulos.css?v=5.7.3" />
-  <script src="cockpit_modulos.js?v=5.7.3"></script>
+  <link rel="stylesheet" href="cockpit_modulos.css?v=6.0.0" />
+  <script src="cockpit_modulos.js?v=6.0.0"></script>
 </body>
 </html>
-<!-- === FIM DO ARQUIVO index.html (BERLINER ALLTAG V5.7.3) === -->
+<!-- === FIM DO ARQUIVO index.html (BERLINER ALLTAG V6.0.0) === -->
