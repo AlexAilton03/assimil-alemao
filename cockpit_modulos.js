@@ -1,9 +1,9 @@
 /* ============================================================================
- * COCKPIT MODULOS JS — BERLINER ALLTAG (ALEMÃO • V6.0.0) — PARTE 1/2
+ * COCKPIT MODULOS JS — BERLINER ALLTAG (ALEMÃO • V6.0.1) — PARTE 1/2
  * - White-label Berliner Alltag + CEFR (A0 → A1)
  * - Painel Deep dedicado (6 cartões com anéis circulares) + Cronograma Seg–Sáb
- * - Exercícios/Pílulas em LISTA VERTICAL (zero scroll horizontal) + ☰ Pílulas
- * - Blocos 1–5 interativos (5 itens/bloco + trava ≥ 85% + Memória 100%)
+ * - Exercícios/Pílulas em GRADE 2×2 (pares) + botão ☰ Pílulas
+ * - Blocos 1–5 interativos (10 itens/bloco + trava ≥ 85% + Memória 10 pares)
  * - Bloco 6: Leitura Editorial vertical + Holofote duplo DE↔PT + Looping 🔁 + Cache local
  * - Bloco 7: Gramática Editorial (Explicação + Praticar) + Treino Gramática (+10)
  * - Pílula dedicada: 🔤 Pílula de Verbos (2 verbos × 4 tempos DE + Looping unificado)
@@ -62,7 +62,7 @@ const CM_STATE = {
   boletimSelectedBlock: 1,
   diaryData: null,
 
-  // Blocos 1–5 Interativos (Locais)
+  // Blocos 1–5 Interativos (Locais — 10 itens/bloco)
   b1: null,
   b2: null,
   b3: null,
@@ -86,7 +86,7 @@ const CM_STATE = {
 
 const CM_CRONO_DAYS = [
   { id: 'seg', dia: 'Segunda-feira', tag: 'Saturação + SRS', desc: 'Saturação em looping da lição ativa + notas iniciais no SRS (1–5) + caderno manuscrito.' },
-  { id: 'ter', dia: 'Terça-feira', tag: 'Blocos 1–3', desc: 'Revisão SRS vencido + Blocos 1 (V/F), 2 (Radar) e 3 (Fatiar) na lista vertical.' },
+  { id: 'ter', dia: 'Terça-feira', tag: 'Blocos 1–3', desc: 'Revisão SRS vencido + Blocos 1 (V/F), 2 (Radar) e 3 (Fatiar) em pares.' },
   { id: 'qua', dia: 'Quarta-feira', tag: 'Memória + Eco', desc: 'Bloco 4 (Memória Auditiva) + Bloco 5 (Eco/Microfone) + Praktika 70/30.' },
   { id: 'qui', dia: 'Quinta-feira', tag: 'Leitura + Gramática', desc: 'Bloco 6 (Leitura com Holofote) + Bloco 7 (Gramática) + Pílula de Verbos.' },
   { id: 'sex', dia: 'Sexta-feira', tag: 'Padrões + Prova', desc: 'Padrões & Looping (10 frases) + Prova dos 50 exercícios na planilha (meta ≥ 85%).' },
@@ -304,7 +304,7 @@ function cm_toggleAutoNextPause() {
   if (btnEl) btnEl.textContent = CM_AUTO_NEXT.paused ? '▶ Retomar' : '⏸ Pausar';
 }
 
-/* ===== BOOTSTRAP V6.0.0: PAINEL DEEP (6 CARTÕES), CRONOGRAMA SEG–SÁB E LISTA VERTICAL ===== */
+/* ===== BOOTSTRAP V6.0.1: PAINEL DEEP (6 CARTÕES), CRONOGRAMA SEG–SÁB E GRADE 2×2 ===== */
 (function cm_bootstrap() {
   document.addEventListener('pointerdown', (e) => {
     if (e && typeof e.clientX === 'number' && typeof e.clientY === 'number') {
@@ -476,7 +476,7 @@ function cm_toggleAutoNextPause() {
     deepGrid.insertAdjacentHTML('beforeend',
       '<div id="cardExercicios" class="hero-card ex-banner" onclick="cm_openExercisesView()">' +
         '<div class="hero-head"><div class="ex-ico">🎯</div><div class="tutor-title">Exercícios</div></div>' +
-        '<div class="tutor-sub">Pílulas na vertical</div>' +
+        '<div class="tutor-sub">11 pílulas • 10q</div>' +
       '</div>' +
       '<div id="cardSrsGeral" class="hero-card srsg-banner" onclick="cm_openSrsGlobalView()">' +
         '<div class="hero-head"><div class="srsg-ico">🧠</div><div class="tutor-title">SRS Geral</div></div>' +
@@ -622,7 +622,6 @@ function cm_setCardRing(cardId, pct, colorVar) {
 function cm_updateSatRings() {
   const l = currentLesson(), code = l ? l.code : 'L001';
 
-  // 1. Exercícios (Blocos 1–5 + Leitura Bloco 6 = 6 etapas)
   const prog = cm_getLocalProgress(code);
   let exSteps = 0;
   for (let b = 1; b <= 5; b++) {
@@ -638,7 +637,6 @@ function cm_updateSatRings() {
   } catch (e) {}
   cm_setCardRing('cardExercicios', Math.round((exSteps / 6) * 100), 'var(--green)');
 
-  // 2. Podcast & Canção (por lição ativa)
   const lbList = Array.isArray(STATE.ladoBItems) && STATE.ladoBItems.length ? STATE.ladoBItems : (Array.isArray(STATE.lbItems) ? STATE.lbItems : []);
   const lbItem = lbList.find(x => String(x.code || '').toUpperCase() === String(code).toUpperCase());
   let podPct = 0;
@@ -649,11 +647,9 @@ function cm_updateSatRings() {
   }
   cm_setCardRing('cardLadoB', podPct, 'var(--amber)');
 
-  // 3. Cinema (por lição ativa)
   const cinPct = (lbItem && lbItem.videoWatched) ? 100 : 0;
   cm_setCardRing('cardCinema', cinPct, 'var(--rose)');
 
-  // 4. SRS Geral (fila global em dia = 100% ✓)
   let totalTracked = 0, due = 0;
   (STATE.lessons || []).forEach(les => (les.phrases || []).forEach(p => {
     if (p.srs >= 1 && p.srs <= 5) totalTracked++;
@@ -710,10 +706,10 @@ function cm_resetLocalBlocks() {
   showToast('🔄 Blocos 1–5 de ' + code + ' zerados!');
 }
 
-/* ===== MEIO-TERMO TABLET (BARRA 1–5 + HISTÓRICO COMPACTO DA RODADA) ===== */
+/* ===== MEIO-TERMO TABLET (BARRA 1–10 + HISTÓRICO COMPACTO DA RODADA) ===== */
 function cm_renderRoundDots(items, activeIdx, onTapExpr) {
   return (
-    '<div class="b-dots-bar">' +
+    '<div class="b-dots-bar" style="flex-wrap:wrap">' +
       items.map((it, i) => {
         const answered = (it.chosen !== undefined && it.chosen !== null) ||
           (typeof it.chosenIdx === 'number' && it.chosenIdx !== -1) ||
@@ -848,6 +844,18 @@ function cm_shuffleArray(arr) {
     const tmp = copy[i]; copy[i] = copy[j]; copy[j] = tmp;
   }
   return copy;
+}
+
+function cm_pickPoolOf10(validArr) {
+  if (!validArr || !validArr.length) return [];
+  const out = [];
+  while (out.length < 10) {
+    const batch = cm_shuffleArray(validArr);
+    for (let i = 0; i < batch.length && out.length < 10; i++) {
+      out.push(batch[i]);
+    }
+  }
+  return out;
 }
 
 function cm_normalizeText(str) {
@@ -1249,7 +1257,7 @@ function cm_submitDiaryFeedback() {
     .am_saveConversationFeedback(payload);
 }
 
-/* ===== CARD 4: EXERCÍCIOS (LISTA VERTICAL → PÍLULA ABERTA) ===== */
+/* ===== CARD 4: EXERCÍCIOS (GRADE 2×2 → PÍLULA ABERTA) ===== */
 function cm_isExBlockUnlocked(b) {
   if (b === 1 || b === 7 || b === 8 || b === 9 || b === 10 || b === 11) return true;
   const l = currentLesson(), code = l ? l.code : 'L001';
@@ -1714,14 +1722,13 @@ function cm_renderVerbsBlock(d, code) {
 }
 /* === FIM DA PARTE 1/2 — AGUARDE A PARTE 2/2 === */
 /* ============================================================================
- * BLOCO 1 • ⚡ BATE-BOLA AUDITIVO (VERDADEIRO OU FALSO — 5 EXERCÍCIOS)
+ * BLOCO 1 • ⚡ BATE-BOLA AUDITIVO (VERDADEIRO OU FALSO — 10 EXERCÍCIOS)
  * ============================================================================ */
 function cm_initBlock1(l) {
   const valid = (l.phrases || []).filter(p => getTargetText(p) && p.pt && p.pt !== '—');
-  const pool = cm_shuffleArray(valid);
-  const count = Math.min(5, pool.length);
+  const pool = cm_pickPoolOf10(valid);
   const items = [];
-  for (let i = 0; i < count; i++) {
+  for (let i = 0; i < pool.length; i++) {
     const p = pool[i];
     const isTrue = valid.length < 2 ? true : (Math.random() < 0.5);
     let shownPt = p.pt;
@@ -1756,9 +1763,9 @@ function cm_renderBlock1(l, forceNew) {
       '<div class="ch-card">' +
         '<div class="ch-head"><div><span class="ed-kicker">⚡ BLOCO 1 CONCLUÍDO • ' + escapeHtml(l.code) + '</span><div class="ed-title">Resultado: ' + hits + '/' + total + ' (' + pct + '%)</div></div>' +
         '<span class="chip ' + (passed ? 'done-tag' : '') + '">' + (passed ? '🔓 Bloco 2 Liberado!' : '🔒 Meta ≥ 85%') + '</span></div>' +
-        '<div class="ex-exp">' + (passed ? 'Excelente reflexo auditivo! Você já pode avançar para o Bloco 2 ou sortear uma nova rodada.' : 'Quase lá! Faça pelo menos 85% (5/5) para destravar o Bloco 2.') + '</div>' +
+        '<div class="ex-exp">' + (passed ? 'Excelente reflexo auditivo! Você já pode avançar para o Bloco 2 ou sortear uma nova rodada.' : 'Quase lá! Faça pelo menos 85% (9/10) para destravar o Bloco 2.') + '</div>' +
         '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
-          '<button class="ed-btn" onclick="cm_renderBlock1(currentLesson(), true)">🔀 Nova rodada (5)</button>' +
+          '<button class="ed-btn" onclick="cm_renderBlock1(currentLesson(), true)">🔀 Nova rodada (10)</button>' +
           (passed ? '<button class="ed-btn primary" onclick="cm_selectExBlock(2)">➡️ Ir para Bloco 2</button>' : '') +
         '</div>' +
       '</div>';
@@ -1830,14 +1837,13 @@ function cm_b1Next() {
 }
 
 /* ============================================================================
- * BLOCO 2 • 🎯 RADAR DE OUVIDO (QUAL ÁUDIO TEM A PALAVRA? — 5 EXERCÍCIOS)
+ * BLOCO 2 • 🎯 RADAR DE OUVIDO (QUAL ÁUDIO TEM A PALAVRA? — 10 EXERCÍCIOS)
  * ============================================================================ */
 function cm_initBlock2(l) {
   const valid = (l.phrases || []).filter(p => getTargetText(p));
-  const pool = cm_shuffleArray(valid);
-  const count = Math.min(5, pool.length);
+  const pool = cm_pickPoolOf10(valid);
   const items = [];
-  for (let i = 0; i < count; i++) {
+  for (let i = 0; i < pool.length; i++) {
     const target = pool[i];
     const words = (getTargetText(target).match(/[A-Za-zÄÖÜäöüß-]{3,}/g) || []);
     const sorted = words.slice().sort((a, b) => b.length - a.length);
@@ -1872,9 +1878,9 @@ function cm_renderBlock2(l, forceNew) {
       '<div class="ch-card">' +
         '<div class="ch-head"><div><span class="ed-kicker">🎯 BLOCO 2 CONCLUÍDO • ' + escapeHtml(l.code) + '</span><div class="ed-title">Resultado: ' + hits + '/' + total + ' (' + pct + '%)</div></div>' +
         '<span class="chip ' + (passed ? 'done-tag' : '') + '">' + (passed ? '🔓 Bloco 3 Liberado!' : '🔒 Meta ≥ 85%') + '</span></div>' +
-        '<div class="ex-exp">' + (passed ? 'Ouvido cirúrgico! Bloco 3 (Fatiar a Fala) liberado.' : 'Faça pelo menos 85% (5/5) para destravar o Bloco 3.') + '</div>' +
+        '<div class="ex-exp">' + (passed ? 'Ouvido cirúrgico! Bloco 3 (Fatiar a Fala) liberado.' : 'Faça pelo menos 85% (9/10) para destravar o Bloco 3.') + '</div>' +
         '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
-          '<button class="ed-btn" onclick="cm_renderBlock2(currentLesson(), true)">🔀 Nova rodada (5)</button>' +
+          '<button class="ed-btn" onclick="cm_renderBlock2(currentLesson(), true)">🔀 Nova rodada (10)</button>' +
           (passed ? '<button class="ed-btn primary" onclick="cm_selectExBlock(3)">➡️ Ir para Bloco 3</button>' : '') +
         '</div>' +
       '</div>';
@@ -1946,17 +1952,16 @@ function cm_b2Next() {
 }
 
 /* ============================================================================
- * BLOCO 3 • ✂️ FATIAR A FALA (SEM ESPAÇOS — 5 ITENS)
+ * BLOCO 3 • ✂️ FATIAR A FALA (SEM ESPAÇOS — 10 ITENS)
  * ============================================================================ */
 function cm_initBlock3(l) {
   const valid = (l.phrases || []).filter(p => {
     const clean = getTargetText(p).replace(/[.,!?;:„“"()–—]/g, ' ').replace(/\s+/g, ' ').trim();
     return clean.split(' ').length >= 2;
   });
-  const pool = cm_shuffleArray(valid);
-  const count = Math.min(5, pool.length);
+  const pool = cm_pickPoolOf10(valid);
   const items = [];
-  for (let i = 0; i < count; i++) {
+  for (let i = 0; i < pool.length; i++) {
     const p = pool[i];
     const clean = getTargetText(p).replace(/[.,!?;:„“"()–—]/g, ' ').replace(/\s+/g, ' ').trim();
     const words = clean.split(' ').filter(Boolean);
@@ -1993,9 +1998,9 @@ function cm_renderBlock3(l, forceNew) {
       '<div class="ch-card">' +
         '<div class="ch-head"><div><span class="ed-kicker">✂️ BLOCO 3 CONCLUÍDO • ' + escapeHtml(l.code) + '</span><div class="ed-title">Resultado: ' + hits + '/' + total + ' (' + pct + '%)</div></div>' +
         '<span class="chip ' + (passed ? 'done-tag' : '') + '">' + (passed ? '🔓 Bloco 4 Liberado!' : '🔒 Meta ≥ 85%') + '</span></div>' +
-        '<div class="ex-exp">' + (passed ? 'Cortes perfeitos! Bloco 4 (Memória Auditiva) liberado.' : 'Faça pelo menos 85% (5/5) para destravar o Bloco 4.') + '</div>' +
+        '<div class="ex-exp">' + (passed ? 'Cortes perfeitos! Bloco 4 (Memória Auditiva) liberado.' : 'Faça pelo menos 85% (9/10) para destravar o Bloco 4.') + '</div>' +
         '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
-          '<button class="ed-btn" onclick="cm_renderBlock3(currentLesson(), true)">🔀 Nova rodada (5)</button>' +
+          '<button class="ed-btn" onclick="cm_renderBlock3(currentLesson(), true)">🔀 Nova rodada (10)</button>' +
           (passed ? '<button class="ed-btn primary" onclick="cm_selectExBlock(4)">➡️ Ir para Bloco 4</button>' : '') +
         '</div>' +
       '</div>';
@@ -2078,11 +2083,11 @@ function cm_b3Next() {
 }
 
 /* ============================================================================
- * BLOCO 4 • 🃏 MEMÓRIA AUDITIVA (5 PARES = 10 CARTAS: ÁUDIO ↔ PT)
+ * BLOCO 4 • 🃏 MEMÓRIA AUDITIVA (ATÉ 10 PARES = 20 CARTAS: ÁUDIO ↔ PT)
  * ============================================================================ */
 function cm_initBlock4(l) {
   const valid = (l.phrases || []).filter(p => getTargetText(p) && p.pt && p.pt !== '—');
-  const chosen = cm_shuffleArray(valid).slice(0, Math.min(5, valid.length));
+  const chosen = cm_shuffleArray(valid).slice(0, Math.min(10, valid.length));
   const cards = [];
   chosen.forEach((p, idx) => {
     cards.push({ uid: 'a_' + idx, pairId: idx, kind: 'audio', label: '🔊 Áudio #' + (idx + 1), phrase: p });
@@ -2176,12 +2181,12 @@ function cm_b4Tap(ci) {
 }
 
 /* ============================================================================
- * BLOCO 5 • 🗣️ ECO & PRONÚNCIA (SHADOWING COM MICROFONE — 5 EXERCÍCIOS)
+ * BLOCO 5 • 🗣️ ECO & PRONÚNCIA (SHADOWING COM MICROFONE — 10 EXERCÍCIOS)
  * ============================================================================ */
 function cm_initBlock5(l) {
-  const pool = cm_shuffleArray((l.phrases || []).filter(p => getTargetText(p)));
-  const count = Math.min(5, pool.length);
-  const items = pool.slice(0, count).map(p => ({
+  const valid = (l.phrases || []).filter(p => getTargetText(p));
+  const pool = cm_pickPoolOf10(valid);
+  const items = pool.map(p => ({
     phrase: p, spoken: '', wordResults: null, pct: 0, ok: false
   }));
   CM_STATE.b5 = { code: l.code, items: items, idx: 0, finished: false };
@@ -2208,9 +2213,9 @@ function cm_renderBlock5(l, forceNew) {
       '<div class="ch-card">' +
         '<div class="ch-head"><div><span class="ed-kicker">🗣️ BLOCO 5 CONCLUÍDO • ' + escapeHtml(l.code) + '</span><div class="ed-title">Resultado: ' + hits + '/' + total + ' (' + pct + '%)</div></div>' +
         '<span class="chip ' + (passed ? 'done-tag' : '') + '">' + (passed ? '🔓 Bloco 6 (Leitura) Liberado!' : '🔒 Meta ≥ 85%') + '</span></div>' +
-        '<div class="ex-exp">' + (passed ? 'Pronúncia afiada! O Bloco 6 (📖 Leitura em texto corrido) está desbloqueado.' : 'Faça pelo menos 85% (5/5) para destravar o Bloco 6.') + '</div>' +
+        '<div class="ex-exp">' + (passed ? 'Pronúncia afiada! O Bloco 6 (📖 Leitura em texto corrido) está desbloqueado.' : 'Faça pelo menos 85% (9/10) para destravar o Bloco 6.') + '</div>' +
         '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
-          '<button class="ed-btn" onclick="cm_renderBlock5(currentLesson(), true)">🔀 Nova rodada (5)</button>' +
+          '<button class="ed-btn" onclick="cm_renderBlock5(currentLesson(), true)">🔀 Nova rodada (10)</button>' +
           (passed ? '<button class="ed-btn primary" onclick="cm_selectExBlock(6)">📖 Ir para Bloco 6 (Leitura)</button>' : '') +
         '</div>' +
       '</div>';
@@ -3356,4 +3361,4 @@ function cm_inspectBoletimLesson(code) {
   document.getElementById('bolTabLesson').classList.add('active');
   cm_loadBoletimData(true);
 }
-// === FIM DO ARQUIVO cockpit_modulos.js (BERLINER ALLTAG V6.0.0) ===
+// === FIM DO ARQUIVO cockpit_modulos.js (BERLINER ALLTAG V6.0.1) ===
