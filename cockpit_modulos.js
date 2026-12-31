@@ -1,7 +1,8 @@
 /* ============================================================================
- * COCKPIT MODULOS JS — BERLINER ALLTAG (ALEMÃO • V6.0.1) — PARTE 1/2
- * - White-label Berliner Alltag + CEFR (A0 → A1)
- * - Painel Deep dedicado (6 cartões com anéis circulares) + Cronograma Seg–Sáb
+ * COCKPIT MODULOS JS — BERLINER ALLTAG (ALEMÃO • V6.0.2) — PARTE 1/2
+ * - Barra superior fixa global (Seletor encurtado + Deep + Cronograma + Timer + REC)
+ * - 6 cartões restaurados na entrada (#viewSat) + Painel Deep dedicado com anéis
+ * - Cronograma Seg–Sáb em cartões em pares (localStorage) + navegação de retorno
  * - Exercícios/Pílulas em GRADE 2×2 (pares) + botão ☰ Pílulas
  * - Blocos 1–5 interativos (10 itens/bloco + trava ≥ 85% + Memória 10 pares)
  * - Bloco 6: Leitura Editorial vertical + Holofote duplo DE↔PT + Looping 🔁 + Cache local
@@ -9,8 +10,7 @@
  * - Pílula dedicada: 🔤 Pílula de Verbos (2 verbos × 4 tempos DE + Looping unificado)
  * - Pílula dedicada: 🔁 Padrões & Looping (2 frases × 5 = 10 com looping/maratona)
  * - 🎮 Desafio Interativo (8 mecânicas) + SRS Geral em Flashcard (Active Recall)
- * - Modal Tutor IA (Praktika 70/30 + Gemini + Claude + [DIARIO])
- * - Diário de Conversação (Aba 8_Diario_Conversacao) integrado ao Boletim
+ * - Modal Tutor IA (Praktika 70/30 + Gemini + Claude + [DIARIO]) + Boletim
  * ============================================================================ */
 
 const CM_STATE = {
@@ -304,7 +304,7 @@ function cm_toggleAutoNextPause() {
   if (btnEl) btnEl.textContent = CM_AUTO_NEXT.paused ? '▶ Retomar' : '⏸ Pausar';
 }
 
-/* ===== BOOTSTRAP V6.0.1: PAINEL DEEP (6 CARTÕES), CRONOGRAMA SEG–SÁB E GRADE 2×2 ===== */
+/* ===== BOOTSTRAP V6.0.2: BARRA FIXA GLOBAL + 6 CARTÕES NA ENTRADA + PAINEL DEEP + CRONOGRAMA ===== */
 (function cm_bootstrap() {
   document.addEventListener('pointerdown', (e) => {
     if (e && typeof e.clientX === 'number' && typeof e.clientY === 'number') {
@@ -314,19 +314,49 @@ function cm_toggleAutoNextPause() {
   }, { passive: true });
 
   const appEl = document.querySelector('.app');
+  const viewSat = document.getElementById('viewSat');
   const heroGrid = document.querySelector('#viewSat .hero-grid');
 
-  if (heroGrid && !document.getElementById('topNavStrip')) {
-    heroGrid.insertAdjacentHTML(
-      'beforebegin',
-      '<div id="topNavStrip" class="top-nav-strip">' +
-        '<button type="button" class="top-nav-btn deep-btn" onclick="cm_openDeepView()">⚡ Painel Deep (6)</button>' +
-        '<button type="button" class="top-nav-btn crono-btn" onclick="cm_openCronoView()">📅 Seg–Sáb</button>' +
-      '</div>'
-    );
-    heroGrid.style.display = 'none';
+  // 1. Promove a barra superior do #viewSat para BARRA FIXA GLOBAL no topo de .app
+  if (appEl && viewSat && !document.getElementById('btnGlobalDeep')) {
+    const lessonSel = viewSat.querySelector('select');
+    const topBar = lessonSel ? lessonSel.closest('.topbar, .top-bar, header, div') : viewSat.firstElementChild;
+    if (topBar && topBar !== viewSat && topBar.parentElement === viewSat) {
+      topBar.classList.add('cm-global-topbar');
+      appEl.insertBefore(topBar, viewSat);
+      if (lessonSel) {
+        lessonSel.classList.add('cm-lesson-select-compact');
+        lessonSel.insertAdjacentHTML(
+          'afterend',
+          '<button type="button" id="btnGlobalDeep" class="cm-nav-pill deep" onclick="cm_openDeepView()">⚡ Painel Deep</button>' +
+          '<button type="button" id="btnGlobalCrono" class="cm-nav-pill crono" onclick="cm_openCronoView()">📅 Cronograma</button>'
+        );
+      }
+    }
   }
 
+  // 2. Restaura os 6 cartões visíveis na entrada (#viewSat .hero-grid)
+  if (heroGrid) {
+    heroGrid.style.display = '';
+    if (!document.getElementById('cardExercicios')) {
+      heroGrid.insertAdjacentHTML('beforeend',
+        '<div id="cardExercicios" class="hero-card ex-banner" onclick="cm_openExercisesView()">' +
+          '<div class="hero-head"><div class="ex-ico">🎯</div><div class="tutor-title">Exercícios</div></div>' +
+          '<div class="tutor-sub">11 pílulas • 10q</div>' +
+        '</div>' +
+        '<div id="cardSrsGeral" class="hero-card srsg-banner" onclick="cm_openSrsGlobalView()">' +
+          '<div class="hero-head"><div class="srsg-ico">🧠</div><div class="tutor-title">SRS Geral</div></div>' +
+          '<div class="tutor-sub" id="srsGlobalBannerSub">Revisão global</div>' +
+        '</div>' +
+        '<div id="cardBoletim" class="hero-card bol-banner" onclick="cm_openBoletimView()">' +
+          '<div class="hero-head"><div class="bol-ico">📊</div><div class="tutor-title">Boletim</div></div>' +
+          '<div class="tutor-sub">Telemetria A0→A1</div>' +
+        '</div>'
+      );
+    }
+  }
+
+  // 3. Injeta views dedicadas (Painel Deep, Cronograma, Exercícios, SRS Geral, Boletim e Modais)
   if (appEl && !document.getElementById('viewDeep')) {
     appEl.insertAdjacentHTML('beforeend',
       '<div id="viewDeep" class="view">' +
@@ -339,7 +369,32 @@ function cm_toggleAutoNextPause() {
           '</div>' +
         '</div>' +
         '<div class="deep-body">' +
-          '<div id="deepGrid6" class="deep-grid-6"></div>' +
+          '<div id="deepGrid6" class="deep-grid-6">' +
+            '<div id="deepCardTutor" class="hero-card tutor-banner" onclick="cm_launchTutorGemini()">' +
+              '<div class="hero-head"><div class="tutor-ico">🎙️</div><div class="tutor-title">Tutor IA</div></div>' +
+              '<div class="tutor-sub">Praktika • Gemini • Claude</div>' +
+            '</div>' +
+            '<div id="deepCardLadoB" class="hero-card lb-banner" onclick="if(typeof openLadoBView===\'function\')openLadoBView()">' +
+              '<div class="hero-head"><div class="lb-ico">🎧</div><div class="tutor-title">Podcast &amp; Canção</div></div>' +
+              '<div class="tutor-sub" id="deepLadoBSub">Áudio imersivo</div>' +
+            '</div>' +
+            '<div id="deepCardCinema" class="hero-card cin-banner" onclick="if(typeof openCinemaView===\'function\')openCinemaView()">' +
+              '<div class="hero-head"><div class="cin-ico">🎬</div><div class="tutor-title">Cinema</div></div>' +
+              '<div class="tutor-sub" id="deepCinemaSub">Episódios da lição</div>' +
+            '</div>' +
+            '<div id="deepCardExercicios" class="hero-card ex-banner" onclick="cm_openExercisesView()">' +
+              '<div class="hero-head"><div class="ex-ico">🎯</div><div class="tutor-title">Exercícios</div></div>' +
+              '<div class="tutor-sub">11 pílulas • 10q</div>' +
+            '</div>' +
+            '<div id="deepCardSrsGeral" class="hero-card srsg-banner" onclick="cm_openSrsGlobalView()">' +
+              '<div class="hero-head"><div class="srsg-ico">🧠</div><div class="tutor-title">SRS Geral</div></div>' +
+              '<div class="tutor-sub" id="deepSrsGlobalSub">Revisão global</div>' +
+            '</div>' +
+            '<div id="deepCardBoletim" class="hero-card bol-banner" onclick="cm_openBoletimView()">' +
+              '<div class="hero-head"><div class="bol-ico">📊</div><div class="tutor-title">Boletim</div></div>' +
+              '<div class="tutor-sub">Telemetria A0→A1</div>' +
+            '</div>' +
+          '</div>' +
         '</div>' +
       '</div>' +
 
@@ -348,7 +403,8 @@ function cm_toggleAutoNextPause() {
           '<button class="t-back" onclick="cm_returnHome()">← Saturação</button>' +
           '<div class="crono-head-title">📅 Cronograma • Seg–Sáb</div>' +
           '<div style="display:flex;gap:5px;">' +
-            '<button class="t-back" onclick="cm_resetCrono()" title="Zerar semana">🔄 Zerar</button>' +
+            '<button class="t-back" onclick="cm_openDeepView()">⚡ Deep</button>' +
+            '<button class="t-back" onclick="cm_resetCrono()" title="Zerar semana">🔄</button>' +
             '<button class="t-back cm-theme-ico" onclick="toggleTheme()">☀️</button>' +
           '</div>' +
         '</div>' +
@@ -467,28 +523,6 @@ function cm_toggleAutoNextPause() {
     );
   }
 
-  const deepGrid = document.getElementById('deepGrid6');
-  if (deepGrid && !document.getElementById('cardExercicios')) {
-    ['cardTutor', 'cardLadoB', 'cardCinema'].forEach(id => {
-      const card = document.getElementById(id);
-      if (card) deepGrid.appendChild(card);
-    });
-    deepGrid.insertAdjacentHTML('beforeend',
-      '<div id="cardExercicios" class="hero-card ex-banner" onclick="cm_openExercisesView()">' +
-        '<div class="hero-head"><div class="ex-ico">🎯</div><div class="tutor-title">Exercícios</div></div>' +
-        '<div class="tutor-sub">11 pílulas • 10q</div>' +
-      '</div>' +
-      '<div id="cardSrsGeral" class="hero-card srsg-banner" onclick="cm_openSrsGlobalView()">' +
-        '<div class="hero-head"><div class="srsg-ico">🧠</div><div class="tutor-title">SRS Geral</div></div>' +
-        '<div class="tutor-sub" id="srsGlobalBannerSub">Revisão global</div>' +
-      '</div>' +
-      '<div id="cardBoletim" class="hero-card bol-banner" onclick="cm_openBoletimView()">' +
-        '<div class="hero-head"><div class="bol-ico">📊</div><div class="tutor-title">Boletim</div></div>' +
-        '<div class="tutor-sub">Telemetria A0→A1</div>' +
-      '</div>'
-    );
-  }
-
   const tutorSub = document.getElementById('tutorBannerSub');
   if (tutorSub) tutorSub.textContent = 'Praktika • Gemini • Claude';
 
@@ -519,7 +553,7 @@ function cm_toggleAutoNextPause() {
   window.openTutorView = cm_launchTutorGemini;
 })();
 
-/* ===== PAINEL DEEP (6 CARTÕES) & CRONOGRAMA DEDICADO (SEG–SÁB) ===== */
+/* ===== PAINEL DEEP (6 CARTÕES) & CRONOGRAMA DEDICADO (SEG–SÁB EM PARES) ===== */
 function cm_openDeepView() {
   cm_stopReadingAudio();
   stopAudio();
@@ -558,9 +592,12 @@ function cm_renderCrono() {
         '<div class="ed-kicker">CADÊNCIA SEMANAL • ' + escapeHtml(code) + '</div>' +
         '<div style="font-size:15px;font-weight:900;margin-top:2px">' + doneCount + '/6 dias concluídos</div>' +
       '</div>' +
-      '<button type="button" class="ed-btn primary" onclick="cm_openDeepView()">⚡ Abrir Painel Deep</button>' +
+      '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
+        '<button type="button" class="ed-btn" onclick="cm_returnHome()">← Saturação</button>' +
+        '<button type="button" class="ed-btn primary" onclick="cm_openDeepView()">⚡ Painel Deep</button>' +
+      '</div>' +
     '</div>' +
-    '<div class="crono-list">' +
+    '<div class="crono-grid-pairs">' +
       CM_CRONO_DAYS.map(item => {
         const ck = Boolean(saved[item.id]);
         return (
@@ -635,7 +672,9 @@ function cm_updateSatRings() {
     checks.forEach((c, i) => { if (rAns[i] === c.answerIdx) rHits++; });
     if (checks.length && Math.round((rHits / checks.length) * 100) > 85) exSteps++;
   } catch (e) {}
-  cm_setCardRing('cardExercicios', Math.round((exSteps / 6) * 100), 'var(--green)');
+  const exPct = Math.round((exSteps / 6) * 100);
+  cm_setCardRing('cardExercicios', exPct, 'var(--green)');
+  cm_setCardRing('deepCardExercicios', exPct, 'var(--green)');
 
   const lbList = Array.isArray(STATE.ladoBItems) && STATE.ladoBItems.length ? STATE.ladoBItems : (Array.isArray(STATE.lbItems) ? STATE.lbItems : []);
   const lbItem = lbList.find(x => String(x.code || '').toUpperCase() === String(code).toUpperCase());
@@ -646,9 +685,11 @@ function cm_updateSatRings() {
     podPct = tot > 0 ? Math.round((done / tot) * 100) : 0;
   }
   cm_setCardRing('cardLadoB', podPct, 'var(--amber)');
+  cm_setCardRing('deepCardLadoB', podPct, 'var(--amber)');
 
   const cinPct = (lbItem && lbItem.videoWatched) ? 100 : 0;
   cm_setCardRing('cardCinema', cinPct, 'var(--rose)');
+  cm_setCardRing('deepCardCinema', cinPct, 'var(--rose)');
 
   let totalTracked = 0, due = 0;
   (STATE.lessons || []).forEach(les => (les.phrases || []).forEach(p => {
@@ -657,6 +698,7 @@ function cm_updateSatRings() {
   }));
   const srsPct = due === 0 ? 100 : (totalTracked > 0 ? Math.max(5, Math.round(((totalTracked - due) / totalTracked) * 100)) : 0);
   cm_setCardRing('cardSrsGeral', srsPct, 'var(--purple)');
+  cm_setCardRing('deepCardSrsGeral', srsPct, 'var(--purple)');
 }
 
 /* ===== PROGRESSO LOCAL GAMIFICADO (BLOCOS 1–5, SEM PLANILHA) ===== */
@@ -1720,7 +1762,7 @@ function cm_renderVerbsBlock(d, code) {
       '</div>' +
     '</div>';
 }
-/* === FIM DA PARTE 1/2 — AGUARDE A PARTE 2/2 === */
+/* === FIM DA PARTE 1/2 (V6.0.2) — AGUARDE A PARTE 2/2 === */
 /* ============================================================================
  * BLOCO 1 • ⚡ BATE-BOLA AUDITIVO (VERDADEIRO OU FALSO — 10 EXERCÍCIOS)
  * ============================================================================ */
@@ -3119,10 +3161,12 @@ function cm_countGlobalSrsDue() {
   return c;
 }
 function cm_updateGlobalSrsBadge() {
-  const el = document.getElementById('srsGlobalBannerSub');
-  if (!el) return;
   const due = cm_countGlobalSrsDue();
-  el.textContent = due > 0 ? (due + ' vencida(s) hoje') : 'Tudo em dia ✓';
+  const txt = due > 0 ? (due + ' vencida(s) hoje') : 'Tudo em dia ✓';
+  ['srsGlobalBannerSub', 'deepSrsGlobalSub'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = txt;
+  });
 }
 function cm_openSrsGlobalView() {
   stopAudio(); pauseLadoBAudio(); clearCinemaPlayer();
@@ -3361,4 +3405,4 @@ function cm_inspectBoletimLesson(code) {
   document.getElementById('bolTabLesson').classList.add('active');
   cm_loadBoletimData(true);
 }
-// === FIM DO ARQUIVO cockpit_modulos.js (BERLINER ALLTAG V6.0.1) ===
+// === FIM DO ARQUIVO cockpit_modulos.js (BERLINER ALLTAG V6.0.2) ===
