@@ -1,5 +1,5 @@
 /* ============================================================================
- * COCKPIT MODULOS CSS — BERLINER ALLTAG (ALEMÃO • V6.0.3)
+ * COCKPIT MODULOS CSS — BERLINER ALLTAG (ALEMÃO • V6.0.4)
  * - Splash Screen centralizada 3.5s + fade-out (alinhada ao index.html)
  * - Topbar fixa compacta (Lição + Painel Deep + Cronograma + Timer + Gravar)
  * - 6 cartões com anéis circulares + Aba Cronograma Seg–Sáb em pares (2 cols)
@@ -3639,7 +3639,7 @@
   .ch-word-btn { padding: 9px 14px; font-size: 16.5px; }
 }
 /* ============================================================================
- * V6.0.3 — 5 AJUSTES CONSOLIDADOS (BERLINER ALLTAG)
+ * V6.0.4 — 5 AJUSTES CONSOLIDADOS (BERLINER ALLTAG)
  * 1. Barra superior fixa global em todas as telas + ponta a ponta + botões padronizados
  * 2. Painel Deep (6 cartões em 2×3 ocupando 100% da tela)
  * 3. Exercícios (11 pílulas em 2×6 ocupando 100% da tela, 11ª larga proporcional)
@@ -3962,4 +3962,4 @@
   color: var(--text) !important;
   opacity: 0.85;
 }
-/* === FIM DO ARQUIVO cockpit_modulos.css (BERLINER ALLTAG V6.0.3) === */
+/* === FIM DO ARQUIVO cockpit_modulos.css (BERLINER ALLTAG V6.0.4) === */
