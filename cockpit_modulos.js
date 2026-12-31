@@ -1,5 +1,5 @@
 /* ============================================================================
- * COCKPIT MODULOS JS — BERLINER ALLTAG (ALEMÃO • V6.0.2) — PARTE 1/2
+ * COCKPIT MODULOS JS — BERLINER ALLTAG (ALEMÃO • V6.0.3) — PARTE 1/2
  * - Barra superior fixa global (Seletor encurtado + Deep + Cronograma + Timer + REC)
  * - 6 cartões restaurados na entrada (#viewSat) + Painel Deep dedicado com anéis
  * - Cronograma Seg–Sáb em cartões em pares (localStorage) + navegação de retorno
@@ -304,7 +304,7 @@ function cm_toggleAutoNextPause() {
   if (btnEl) btnEl.textContent = CM_AUTO_NEXT.paused ? '▶ Retomar' : '⏸ Pausar';
 }
 
-/* ===== BOOTSTRAP V6.0.2: BARRA FIXA GLOBAL + 6 CARTÕES NA ENTRADA + PAINEL DEEP + CRONOGRAMA ===== */
+/* ===== BOOTSTRAP V6.0.3: BARRA FIXA GLOBAL + 6 CARTÕES NA ENTRADA + PAINEL DEEP + CRONOGRAMA ===== */
 (function cm_bootstrap() {
   document.addEventListener('pointerdown', (e) => {
     if (e && typeof e.clientX === 'number' && typeof e.clientY === 'number') {
@@ -1358,28 +1358,34 @@ function cm_selectExBlock(b) {
 function cm_renderExStrip() {
   const l = currentLesson(), code = l ? l.code : 'L001';
   const prog = cm_getLocalProgress(code);
-  const names = {
-    1: 'Bloco 1 • ⚡ V/F',
-    2: 'Bloco 2 • 🎯 Radar',
-    3: 'Bloco 3 • ✂️ Fatiar',
-    4: 'Bloco 4 • 🃏 Memória',
-    5: 'Bloco 5 • 🗣️ Eco',
-    6: 'Bloco 6 • 📖 Leitura',
-    7: 'Bloco 7 • 📘 Gramática',
-    9: '✍️ Treino Gramática',
-    11: '🔤 Pílula de Verbos',
-    10: '🔁 Padrões & Looping',
-    8: '🎮 Desafio Interativo'
+  const meta = {
+    1:  { n: 1,  title: 'Bate-Bola Auditivo (V/F)', sub: '10q • Reflexo auditivo' },
+    2:  { n: 2,  title: 'Radar de Ouvido',          sub: '10q • Palavra-alvo no áudio' },
+    3:  { n: 3,  title: 'Fatiar a Fala',            sub: '10q • Separar frase grudada' },
+    4:  { n: 4,  title: 'Memória Auditiva',         sub: 'Até 10 pares • Áudio ↔ PT' },
+    5:  { n: 5,  title: 'Eco & Pronúncia',          sub: '10q • Shadowing de-DE' },
+    6:  { n: 6,  title: 'Leitura Editorial',        sub: 'DE/PT + Holofote duplo' },
+    7:  { n: 7,  title: 'Gramática & Raio-X',       sub: 'Explicação + Praticar' },
+    9:  { n: 8,  title: 'Treino Gramática',         sub: 'Bateria intensiva (10q)' },
+    11: { n: 9,  title: 'Pílula de Verbos',         sub: '2 verbos × 4 tempos DE' },
+    10: { n: 10, title: 'Padrões & Looping',        sub: '2 frases × 5 variações' },
+    8:  { n: 11, title: 'Desafio Interativo',       sub: '8 mecânicas com áudio real' }
   };
   document.querySelectorAll('#exBlocksStrip .blk-pill').forEach(btn => {
     const b = Number(btn.dataset.b);
+    const info = meta[b] || { n: b, title: 'Pílula ' + b, sub: '' };
     const unlocked = cm_isExBlockUnlocked(b);
     const passed = b <= 5 && Boolean(prog[b] && prog[b].passed);
     btn.classList.toggle('active', b === CM_STATE.exBlock && !CM_STATE.exListOpen);
     btn.classList.toggle('locked', !unlocked);
     btn.classList.toggle('passed', passed);
-    const badge = passed ? '✓' : (!unlocked ? '🔒' : '▸');
-    btn.innerHTML = '<span>' + names[b] + '</span><span>' + badge + '</span>';
+    const statusTxt = passed ? '✓ Concluído' : (!unlocked ? '🔒 ≥85%' : '▶ Abrir');
+    btn.innerHTML =
+      '<span class="blk-num-badge">' + (passed ? '✓' : info.n) + '</span>' +
+      '<div class="blk-text-col">' +
+        '<div class="blk-title">' + info.title + '</div>' +
+        '<div class="blk-sub">' + info.sub + ' • ' + statusTxt + '</div>' +
+      '</div>';
   });
 }
 
@@ -1762,7 +1768,7 @@ function cm_renderVerbsBlock(d, code) {
       '</div>' +
     '</div>';
 }
-/* === FIM DA PARTE 1/2 (V6.0.2) — AGUARDE A PARTE 2/2 === */
+/* === FIM DA PARTE 1/2 (V6.0.3) — AGUARDE A PARTE 2/2 === */
 /* ============================================================================
  * BLOCO 1 • ⚡ BATE-BOLA AUDITIVO (VERDADEIRO OU FALSO — 10 EXERCÍCIOS)
  * ============================================================================ */
@@ -3405,4 +3411,4 @@ function cm_inspectBoletimLesson(code) {
   document.getElementById('bolTabLesson').classList.add('active');
   cm_loadBoletimData(true);
 }
-// === FIM DO ARQUIVO cockpit_modulos.js (BERLINER ALLTAG V6.0.2) ===
+// === FIM DO ARQUIVO cockpit_modulos.js (BERLINER ALLTAG V6.0.3) ===
