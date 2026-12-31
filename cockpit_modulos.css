@@ -1,8 +1,9 @@
 /* ============================================================================
  * COCKPIT MODULOS CSS — BERLINER ALLTAG (ALEMÃO • V6.0.1)
- * - Splash Screen 2.4s + fade-out (BERLINER ALLTAG + German diagonal âmbar)
- * - Botão Painel Deep (6 cartões com anéis circulares) + Aba Cronograma Seg–Sáb
- * - Exercícios/Pílulas em GRADE 2×2 (PARES) estilo cartões limpos + Desafio em largura total
+ * - Splash Screen centralizada 3.5s + fade-out (alinhada ao index.html)
+ * - Topbar fixa compacta (Lição + Painel Deep + Cronograma + Timer + Gravar)
+ * - 6 cartões com anéis circulares + Aba Cronograma Seg–Sáb em pares (2 cols)
+ * - 14 Exercícios/Pílulas em GRADE 2 COLUNAS (7 pares exatos, tela cheia)
  * - Trimmer Unificado compacto + blindagem contra esmagamento
  * - Blocos 1–5 (touch tablet + barra 1–10 + histórico)
  * - Bloco 6 (Leitura Editorial + Holofote duplo DE↔PT + Looping 🔁)
@@ -11,8 +12,8 @@
  * - Barra de carregamento inicial + Festa Colorida
  * ============================================================================ */
 
-/* ===== SPLASH SCREEN (2,4s + FADE-OUT) ===== */
-.splash-screen {
+/* ===== SPLASH SCREEN CENTRALIZADA (3,5s + FADE-OUT • SEM CONFLITO) ===== */
+#splashScreen.splash-screen {
   position: fixed;
   inset: 0;
   z-index: 9999;
@@ -20,47 +21,116 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  background: radial-gradient(circle at 50% 42%, rgba(245, 158, 11, 0.24), #0b1120 62%);
+  background:
+    radial-gradient(circle at 50% 48%, rgba(245, 158, 11, 0.14) 0%, rgba(185, 28, 28, 0.06) 28%, rgba(9, 11, 16, 0.98) 64%, #07090d 100%);
   color: #f8fafc;
-  transition: opacity 0.48s ease, visibility 0.48s ease;
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 0.45s ease, visibility 0.45s ease;
 }
 
-.splash-screen.hide {
+#splashScreen.splash-screen.hide {
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
 }
 
-.splash-brand {
+#splashScreen .splash-brand {
   position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
   text-align: center;
-  line-height: 1.02;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  padding: 0;
 }
 
-.splash-line {
-  font-size: 36px;
+#splashScreen .splash-line {
+  font-family: 'Montserrat', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   font-weight: 900;
-  letter-spacing: 0.14em;
-  text-shadow: 0 0 28px rgba(245, 158, 11, 0.5);
-}
-
-.splash-diag {
-  display: inline-block;
-  margin-top: 10px;
-  padding: 4px 14px;
-  border-radius: 999px;
-  background: rgba(245, 158, 11, 0.16);
-  border: 1.5px solid rgba(251, 191, 36, 0.65);
-  color: #fbbf24;
-  font-size: 13.5px;
-  font-weight: 900;
-  letter-spacing: 0.16em;
+  font-size: clamp(34px, 9.2vw, 52px);
+  line-height: 0.98;
+  letter-spacing: 0.02em;
   text-transform: uppercase;
-  transform: rotate(-7deg);
-  box-shadow: 0 0 22px rgba(245, 158, 11, 0.4);
+  background: linear-gradient(180deg, #ffffff 0%, #e2e8f0 58%, #94a3b8 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 6px 18px rgba(0, 0, 0, 0.72));
+  margin: 0;
 }
 
-/* ===== BARRA RÁPIDA NO TOPO DA SATURAÇÃO (PAINEL DEEP + CRONOGRAMA) ===== */
+#splashScreen .splash-diag {
+  display: block;
+  margin: 4px auto 0;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  font-family: 'Kaushan Script', 'Brush Script MT', 'Segoe Script', cursive;
+  font-size: clamp(24px, 6.4vw, 34px);
+  font-weight: 400;
+  line-height: 1.15;
+  letter-spacing: 0;
+  text-transform: none;
+  text-align: center;
+  align-self: center;
+  transform: rotate(-4deg);
+  background: linear-gradient(90deg, #fde047 0%, #f59e0b 55%, #f97316 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0 14px rgba(245, 158, 11, 0.45));
+}
+
+/* ===== TOPBAR FIXA COMPACTA (LIÇÃO + PAINEL DEEP + CRONOGRAMA + TIMER + GRAVAR) ===== */
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  gap: 5px;
+}
+
+.topbar .lesson-select {
+  flex: 1 1 110px;
+  min-width: 84px;
+  max-width: 170px;
+  padding: 0 7px;
+  font-size: 12px;
+}
+
+.topbar .top-nav-btn {
+  height: 38px;
+  padding: 0 9px;
+  border-radius: 10px;
+  font-size: 11.5px;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+@media (min-width: 600px) {
+  .topbar {
+    gap: 8px;
+  }
+  .topbar .lesson-select {
+    flex: 0 1 220px;
+    max-width: 240px;
+    font-size: 13.5px;
+    padding: 0 10px;
+  }
+  .topbar .top-nav-btn {
+    height: 44px;
+    padding: 0 13px;
+    border-radius: 12px;
+    font-size: 13.5px;
+    gap: 6px;
+  }
+}
+
+/* ===== BARRA RÁPIDA (FALLBACK SE USADA FORA DA TOPBAR) ===== */
 .top-nav-strip {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -103,7 +173,21 @@
   color: var(--text);
 }
 
-/* ===== PAINEL DEEP (VIEW DEDICADA COM OS 6 CARTÕES) ===== */
+/* ===== 6 CARTÕES NA HOME E NO PAINEL DEEP ===== */
+.hero-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+  flex-shrink: 0;
+}
+
+@media (min-width: 600px) {
+  .hero-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+  }
+}
+
 .deep-body,
 .crono-body {
   flex: 1 1 auto;
@@ -117,13 +201,13 @@
 
 .deep-grid-6 {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
 }
 
-@media (min-width: 720px) {
+@media (min-width: 600px) {
   .deep-grid-6 {
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 12px;
   }
 }
@@ -145,7 +229,7 @@
   text-overflow: ellipsis;
 }
 
-/* ===== ABA DEDICADA: CRONOGRAMA SEMANAL (SEG–SÁB) ===== */
+/* ===== ABA DEDICADA: CRONOGRAMA SEMANAL (SEG–SÁB EM PARES / 2 COLUNAS) ===== */
 .crono-summary {
   display: flex;
   justify-content: space-between;
@@ -159,22 +243,33 @@
 }
 
 .crono-list {
-  display: flex;
-  flex-direction: column;
-  gap: 9px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
 }
 
 .crono-card {
   display: flex;
   align-items: flex-start;
-  gap: 12px;
-  padding: 13px 14px;
+  gap: 10px;
+  padding: 12px 12px;
   border-radius: 14px;
   background: var(--surface);
   border: 1.5px solid var(--border);
   cursor: pointer;
   touch-action: manipulation;
+  min-width: 0;
   transition: transform 0.1s ease, border-color 0.15s, background 0.15s;
+}
+
+@media (min-width: 600px) {
+  .crono-list {
+    gap: 12px;
+  }
+  .crono-card {
+    padding: 15px 16px;
+    gap: 12px;
+  }
 }
 
 .crono-card:active {
@@ -187,8 +282,8 @@
 }
 
 .crono-check {
-  width: 26px;
-  height: 26px;
+  width: 24px;
+  height: 24px;
   border-radius: 8px;
   border: 2px solid var(--border);
   background: var(--surface-2);
@@ -196,7 +291,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 900;
   flex-shrink: 0;
   margin-top: 1px;
@@ -211,20 +306,26 @@
 .crono-day-row {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   flex-wrap: wrap;
 }
 
 .crono-day {
-  font-size: 14.5px;
+  font-size: 13.5px;
   font-weight: 800;
   color: var(--text);
 }
 
+@media (min-width: 600px) {
+  .crono-day {
+    font-size: 15px;
+  }
+}
+
 .crono-tag {
-  font-size: 10.5px;
+  font-size: 10px;
   font-weight: 800;
-  padding: 2px 8px;
+  padding: 2px 7px;
   border-radius: 999px;
   background: var(--surface-2);
   border: 1px solid var(--border);
@@ -232,10 +333,10 @@
 }
 
 .crono-desc {
-  font-size: 12.5px;
+  font-size: 12px;
   color: var(--muted);
   margin-top: 4px;
-  line-height: 1.4;
+  line-height: 1.38;
 }
 
 /* ===== HERO CARDS EXTRAS (EXERCÍCIOS, SRS GERAL, BOLETIM) ===== */
@@ -244,8 +345,8 @@
   flex-direction: column;
   justify-content: space-between;
   gap: 6px;
-  padding: 12px 14px;
-  border-radius: 14px;
+  padding: 10px 10px;
+  border-radius: 12px;
   border: 1.5px solid var(--border);
   background: var(--surface);
   cursor: pointer;
@@ -272,15 +373,28 @@
 }
 
 .ex-ico, .srsg-ico, .bol-ico {
-  width: 34px;
-  height: 34px;
-  border-radius: 10px;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 18px;
+  font-size: 14px;
   line-height: 1;
   flex-shrink: 0;
+}
+
+@media (min-width: 600px) {
+  .ex-banner, .srsg-banner, .bol-banner {
+    padding: 12px 14px;
+    border-radius: 15px;
+  }
+  .ex-ico, .srsg-ico, .bol-ico {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    font-size: 17px;
+  }
 }
 
 .ex-ico {
@@ -378,13 +492,14 @@
   flex-shrink: 0;
 }
 
-/* ===== GRADE 2×2 (PARES) DE EXERCÍCIOS / PÍLULAS (ESTILO PRINT INGLÊS) ===== */
+/* ===== GRADE 2 COLUNAS TELA CHEIA (14 PÍLULAS EM 7 PARES — MOBILE, TABLET E DESKTOP) ===== */
 .ex-blocks-strip {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
-  padding: 12px 12px 20px;
-  overflow-x: visible;
+  width: 100%;
+  padding: 12px 12px 24px;
+  overflow-x: hidden;
   overflow-y: auto;
   flex: 1 1 auto;
   align-content: start;
@@ -419,13 +534,13 @@
 
 @media (min-width: 600px) {
   .ex-blocks-strip {
-    gap: 12px;
-    padding: 16px 18px 24px;
+    gap: 14px;
+    padding: 16px 20px 28px;
   }
   .blk-pill {
-    min-height: 92px;
-    padding: 18px 18px;
-    font-size: 15px;
+    min-height: 94px;
+    padding: 18px 20px;
+    font-size: 15.5px;
     border-radius: 16px;
   }
 }
@@ -487,7 +602,6 @@
 }
 
 .blk-pill.challenge-pill {
-  grid-column: 1 / -1;
   border-color: var(--purple, #7c3aed);
   color: var(--purple, #7c3aed);
   background: rgba(124, 58, 237, 0.1);
