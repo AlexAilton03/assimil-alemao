@@ -1,5 +1,5 @@
 /* ============================================================================
- * COCKPIT MODULOS CSS — BERLINER ALLTAG (ALEMÃO • V6.0.2)
+ * COCKPIT MODULOS CSS — BERLINER ALLTAG (ALEMÃO • V6.0.3)
  * - Splash Screen centralizada 3.5s + fade-out (alinhada ao index.html)
  * - Topbar fixa compacta (Lição + Painel Deep + Cronograma + Timer + Gravar)
  * - 6 cartões com anéis circulares + Aba Cronograma Seg–Sáb em pares (2 cols)
@@ -3638,4 +3638,287 @@
   .ch-order-item { padding: 12px 14px; font-size: 15px; }
   .ch-word-btn { padding: 9px 14px; font-size: 16.5px; }
 }
-/* === FIM DO ARQUIVO cockpit_modulos.css (BERLINER ALLTAG V6.0.1) === */
+/* ============================================================================
+ * V6.0.3 — 5 AJUSTES CONSOLIDADOS (BERLINER ALLTAG)
+ * 1. Barra superior fixa global em todas as telas + ponta a ponta + botões padronizados
+ * 2. Painel Deep (6 cartões em 2×3 ocupando 100% da tela)
+ * 3. Exercícios (11 pílulas em 2×6 ocupando 100% da tela, 11ª larga proporcional)
+ * 4. Cronograma Seg–Sáb (6 cartões em 2×3 ocupando 100% da tela)
+ * 5. Splash transparente e centralizado
+ * ============================================================================ */
+
+/* Splash transparente */
+.splash-screen {
+  background: rgba(11, 17, 32, 0.28) !important;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  padding: 24px;
+  text-align: center;
+}
+
+.splash-line {
+  font-size: clamp(22px, 5vw, 30px) !important;
+  letter-spacing: 0.12em;
+}
+
+/* Estrutura base para telas ocuparem 100% da altura */
+.app {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* 1 & 5. BARRA SUPERIOR FIXA GLOBAL + PONTA A PONTA + BOTÕES PADRONIZADOS */
+.cm-global-topbar {
+  position: sticky !important;
+  top: 0 !important;
+  z-index: 120 !important;
+  width: 100%;
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  flex-wrap: nowrap !important;
+  flex-shrink: 0;
+  padding: 8px 10px !important;
+  background: var(--bg, var(--surface)) !important;
+  border-bottom: 1px solid var(--border);
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+}
+
+/* Seletor preenche o espaço livre à esquerda, empurrando os 4 botões para a direita */
+.cm-lesson-select-compact {
+  flex: 1 1 auto !important;
+  min-width: 120px !important;
+  max-width: none !important;
+  height: 40px !important;
+  border-radius: 12px !important;
+}
+
+/* Botões Painel Deep e Cronograma padronizados com o Timer e Gravar */
+.cm-nav-pill {
+  height: 40px;
+  padding: 0 14px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface-2, #f1f5f9);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  white-space: nowrap;
+  cursor: pointer;
+  flex-shrink: 0;
+  touch-action: manipulation;
+  transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease;
+}
+
+.cm-nav-pill:active {
+  transform: scale(0.97);
+}
+
+.cm-nav-pill.deep {
+  border-color: rgba(99, 102, 241, 0.45);
+  background: var(--accent-soft, rgba(99, 102, 241, 0.08));
+}
+
+.cm-nav-pill.crono {
+  border-color: rgba(16, 185, 129, 0.45);
+  background: var(--green-soft, rgba(16, 185, 129, 0.08));
+}
+
+@media (max-width: 600px) {
+  .cm-global-topbar {
+    gap: 5px !important;
+    padding: 6px 8px !important;
+  }
+  .cm-nav-pill {
+    height: 36px;
+    padding: 0 9px;
+    font-size: 11.5px;
+    border-radius: 10px;
+  }
+  .cm-lesson-select-compact {
+    height: 36px !important;
+    min-width: 90px !important;
+  }
+}
+
+/* Views em tela cheia abaixo da barra fixa */
+#viewDeep.active,
+#viewCrono.active,
+#viewExercises.active {
+  display: flex !important;
+  flex-direction: column !important;
+  flex: 1 1 auto !important;
+  min-height: calc(100dvh - 57px);
+}
+
+/* 2. PAINEL DEEP — 6 CARTÕES EM 2×3 PREENCHENDO 100% DA TELA */
+#viewDeep .deep-body {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  padding: 12px;
+}
+
+#viewDeep .deep-grid-6 {
+  flex: 1 1 auto;
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  grid-template-rows: repeat(3, minmax(150px, 1fr)) !important;
+  gap: 12px !important;
+  height: 100%;
+}
+
+#viewDeep .deep-grid-6 .hero-card {
+  height: 100% !important;
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: space-between !important;
+  align-items: flex-start !important;
+  padding: 18px !important;
+  border-radius: 16px !important;
+  position: relative;
+}
+
+#viewDeep .deep-grid-6 .hero-head {
+  display: contents; /* ícone sobe pro topo, título fica junto do subtítulo embaixo */
+}
+
+#viewDeep .deep-grid-6 .tutor-ico,
+#viewDeep .deep-grid-6 .lb-ico,
+#viewDeep .deep-grid-6 .cin-ico,
+#viewDeep .deep-grid-6 .ex-ico,
+#viewDeep .deep-grid-6 .srsg-ico,
+#viewDeep .deep-grid-6 .bol-ico {
+  order: 1;
+  font-size: 24px;
+}
+
+#viewDeep .deep-grid-6 .tutor-title {
+  order: 2;
+  margin-top: auto;
+  font-size: 16px !important;
+  font-weight: 900 !important;
+}
+
+#viewDeep .deep-grid-6 .tutor-sub {
+  order: 3;
+  font-size: 12.5px !important;
+  margin-top: 2px;
+}
+
+#viewDeep .deep-grid-6 .sat-ring {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+}
+
+/* 3. EXERCÍCIOS — 11 PÍLULAS EM GRADE 2×6 PREENCHENDO 100% DA TELA */
+#viewExercises .ex-blocks-strip:not(.collapsed) {
+  flex: 1 1 auto;
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  grid-template-rows: repeat(6, minmax(84px, 1fr)) !important;
+  gap: 10px !important;
+  padding: 12px !important;
+  align-content: stretch !important;
+}
+
+#viewExercises .ex-blocks-strip.collapsed {
+  display: none !important;
+}
+
+#viewExercises .ex-blocks-strip .blk-pill {
+  height: 100% !important;
+  min-height: 82px !important;
+  padding: 14px 16px !important;
+  border-radius: 14px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: 12px !important;
+  text-align: left !important;
+}
+
+/* 11ª pílula ocupa a largura inteira na última linha com altura proporcional */
+#viewExercises .ex-blocks-strip .blk-pill:last-child {
+  grid-column: 1 / -1 !important;
+}
+
+.blk-num-badge {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: var(--accent-soft, rgba(99, 102, 241, 0.12));
+  color: var(--accent, #4f46e5);
+  font-size: 12.5px;
+  font-weight: 900;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.blk-pill.passed .blk-num-badge {
+  background: var(--green-soft, rgba(16, 185, 129, 0.15));
+  color: var(--green, #10b981);
+}
+
+.blk-text-col {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.blk-title {
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1.25;
+}
+
+.blk-sub {
+  font-size: 11.5px;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+/* 4. CRONOGRAMA SEG–SÁB — 6 CARTÕES EM 2×3 PREENCHENDO 100% DA TELA */
+#viewCrono .crono-body {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px;
+}
+
+#viewCrono .crono-grid-pairs {
+  flex: 1 1 auto;
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  grid-template-rows: repeat(3, minmax(130px, 1fr)) !important;
+  gap: 12px !important;
+  height: 100%;
+}
+
+#viewCrono .crono-grid-pairs .crono-card {
+  height: 100% !important;
+  display: flex !important;
+  align-items: flex-start !important;
+  padding: 18px !important;
+  border-radius: 16px !important;
+  gap: 12px;
+}
+
+@media (max-width: 480px) {
+  #viewCrono .crono-grid-pairs {
+    grid-template-columns: 1fr !important;
+    grid-template-rows: repeat(6, minmax(96px, 1fr)) !important;
+  }
+}
+/* === FIM DO ARQUIVO cockpit_modulos.css (BERLINER ALLTAG V6.0.3) === */
