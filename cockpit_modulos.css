@@ -3921,4 +3921,45 @@
     grid-template-rows: repeat(6, minmax(96px, 1fr)) !important;
   }
 }
+/* ===== AJUSTE TIPOGRAFIA DO CRONOGRAMA (V6.0.4) ===== */
+#viewCrono .crono-grid-pairs .crono-card {
+  padding: 22px 24px !important;
+  gap: 16px !important;
+  align-items: center !important;
+}
+
+#viewCrono .crono-check {
+  width: 30px !important;
+  height: 30px !important;
+  min-width: 30px !important;
+  border-radius: 9px !important;
+  font-size: 16px !important;
+}
+
+#viewCrono .crono-day-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+#viewCrono .crono-day {
+  font-size: clamp(18px, 2.2vw, 23px) !important;
+  font-weight: 900 !important;
+  line-height: 1.2;
+}
+
+#viewCrono .crono-tag {
+  font-size: clamp(12px, 1.4vw, 14px) !important;
+  padding: 4px 10px !important;
+  font-weight: 800 !important;
+}
+
+#viewCrono .crono-desc {
+  font-size: clamp(14.5px, 1.8vw, 17.5px) !important;
+  line-height: 1.55 !important;
+  color: var(--text) !important;
+  opacity: 0.85;
+}
 /* === FIM DO ARQUIVO cockpit_modulos.css (BERLINER ALLTAG V6.0.3) === */
