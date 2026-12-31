@@ -1,5 +1,5 @@
 /* ============================================================================
- * COCKPIT MODULOS CSS — BERLINER ALLTAG (ALEMÃO • V6.0.4)
+ * COCKPIT MODULOS CSS — BERLINER ALLTAG (ALEMÃO • V6.0.6)
  * - Splash Screen centralizada 3.5s + fade-out (alinhada ao index.html)
  * - Topbar fixa compacta (Lição + Painel Deep + Cronograma + Timer + Gravar)
  * - 6 cartões com anéis circulares + Aba Cronograma Seg–Sáb em pares (2 cols)
@@ -3637,17 +3637,32 @@
   .ch-dict-input { height: 50px; font-size: 16px; }
   .ch-order-item { padding: 12px 14px; font-size: 15px; }
   .ch-word-btn { padding: 9px 14px; font-size: 16.5px; }
-}
 /* ============================================================================
- * V6.0.4 — 5 AJUSTES CONSOLIDADOS (BERLINER ALLTAG)
- * 1. Barra superior fixa global em todas as telas + ponta a ponta + botões padronizados
- * 2. Painel Deep (6 cartões em 2×3 ocupando 100% da tela)
- * 3. Exercícios (11 pílulas em 2×6 ocupando 100% da tela, 11ª larga proporcional)
- * 4. Cronograma Seg–Sáb (6 cartões em 2×3 ocupando 100% da tela)
- * 5. Splash transparente e centralizado
+ * BERLINER ALLTAG — BLOCO DEFINITIVO DE UI (V6.0.6)
+ * 1. Splash transparente e ampliado
+ * 2. Barra superior fixa global (ponta a ponta + botões padronizados)
+ * 3. Painel Deep (grade 2×3 em tela cheia + 6 bordas coloridas + anéis nítidos)
+ * 4. Exercícios (11 pílulas em grade 2×6 + 11ª larga + 11 bordas coloridas)
+ * 5. Cronograma Seg–Sáb (grade 2×3 em tela cheia + tipografia ampliada)
  * ============================================================================ */
 
-/* Splash transparente */
+/* --- 0. ESTRUTURA BASE DE ALTURA TOTAL --- */
+.app {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+
+#viewDeep.active,
+#viewCrono.active,
+#viewExercises.active {
+  display: flex !important;
+  flex-direction: column !important;
+  flex: 1 1 auto !important;
+  min-height: calc(100dvh - 57px);
+}
+
+/* --- 1. SPLASH TRANSPARENTE E AMPLIADO --- */
 .splash-screen {
   background: rgba(11, 17, 32, 0.28) !important;
   backdrop-filter: blur(8px);
@@ -3661,14 +3676,18 @@
   letter-spacing: 0.12em;
 }
 
-/* Estrutura base para telas ocuparem 100% da altura */
-.app {
-  min-height: 100dvh;
-  display: flex;
-  flex-direction: column;
+.splash-screen > div:not(.splash-skip) {
+  transform: scale(1.65);
+  transform-origin: center center;
 }
 
-/* 1 & 5. BARRA SUPERIOR FIXA GLOBAL + PONTA A PONTA + BOTÕES PADRONIZADOS */
+@media (min-width: 600px) {
+  .splash-screen > div:not(.splash-skip) {
+    transform: scale(2.25);
+  }
+}
+
+/* --- 2. BARRA SUPERIOR FIXA GLOBAL (PONTA A PONTA) --- */
 .cm-global-topbar {
   position: sticky !important;
   top: 0 !important;
@@ -3685,7 +3704,6 @@
   box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
 }
 
-/* Seletor preenche o espaço livre à esquerda, empurrando os 4 botões para a direita */
 .cm-lesson-select-compact {
   flex: 1 1 auto !important;
   min-width: 120px !important;
@@ -3694,7 +3712,6 @@
   border-radius: 12px !important;
 }
 
-/* Botões Painel Deep e Cronograma padronizados com o Timer e Gravar */
 .cm-nav-pill {
   height: 40px;
   padding: 0 14px;
@@ -3747,17 +3764,7 @@
   }
 }
 
-/* Views em tela cheia abaixo da barra fixa */
-#viewDeep.active,
-#viewCrono.active,
-#viewExercises.active {
-  display: flex !important;
-  flex-direction: column !important;
-  flex: 1 1 auto !important;
-  min-height: calc(100dvh - 57px);
-}
-
-/* 2. PAINEL DEEP — 6 CARTÕES EM 2×3 PREENCHENDO 100% DA TELA */
+/* --- 3. PAINEL DEEP (GRADE 2×3 + 6 BORDAS COLORIDAS + ANÉIS NÍTIDOS) --- */
 #viewDeep .deep-body {
   flex: 1 1 auto;
   display: flex;
@@ -3782,11 +3789,14 @@
   align-items: flex-start !important;
   padding: 18px !important;
   border-radius: 16px !important;
+  border-width: 1.5px !important;
+  border-style: solid !important;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04) !important;
   position: relative;
 }
 
 #viewDeep .deep-grid-6 .hero-head {
-  display: contents; /* ícone sobe pro topo, título fica junto do subtítulo embaixo */
+  display: contents;
 }
 
 #viewDeep .deep-grid-6 .tutor-ico,
@@ -3812,13 +3822,73 @@
   margin-top: 2px;
 }
 
-#viewDeep .deep-grid-6 .sat-ring {
-  position: absolute;
-  top: 14px;
-  right: 14px;
+/* Cores individuais dos 6 cartões do Deep */
+#viewDeep .deep-grid-6 .hero-card:nth-child(1) {
+  background: linear-gradient(135deg, rgba(99, 102, 241, 0.09), var(--surface)) !important;
+  border-color: rgba(99, 102, 241, 0.55) !important;
+}
+#viewDeep .deep-grid-6 .hero-card:nth-child(2) {
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.09), var(--surface)) !important;
+  border-color: rgba(245, 158, 11, 0.55) !important;
+}
+#viewDeep .deep-grid-6 .hero-card:nth-child(3) {
+  background: linear-gradient(135deg, rgba(236, 72, 153, 0.09), var(--surface)) !important;
+  border-color: rgba(236, 72, 153, 0.55) !important;
+}
+#viewDeep .deep-grid-6 .hero-card:nth-child(4) {
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.09), var(--surface)) !important;
+  border-color: rgba(16, 185, 129, 0.55) !important;
+}
+#viewDeep .deep-grid-6 .hero-card:nth-child(5) {
+  background: linear-gradient(135deg, rgba(168, 85, 247, 0.09), var(--surface)) !important;
+  border-color: rgba(168, 85, 247, 0.55) !important;
+}
+#viewDeep .deep-grid-6 .hero-card:nth-child(6) {
+  background: linear-gradient(135deg, rgba(14, 165, 233, 0.09), var(--surface)) !important;
+  border-color: rgba(14, 165, 233, 0.55) !important;
 }
 
-/* 3. EXERCÍCIOS — 11 PÍLULAS EM GRADE 2×6 PREENCHENDO 100% DA TELA */
+/* Ícones quadrados coloridos para Podcast e Cinema */
+#viewDeep .deep-grid-6 .lb-ico,
+#viewDeep .deep-grid-6 .cin-ico {
+  width: 36px !important;
+  height: 36px !important;
+  border-radius: 10px !important;
+  color: #fff !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  font-size: 18px !important;
+}
+
+#viewDeep .deep-grid-6 .lb-ico {
+  background: linear-gradient(135deg, #f59e0b, #d97706) !important;
+}
+
+#viewDeep .deep-grid-6 .cin-ico {
+  background: linear-gradient(135deg, #ec4899, #db2777) !important;
+}
+
+/* Anéis circulares no tamanho normal */
+#viewDeep .deep-grid-6 .sat-ring {
+  position: absolute;
+  width: 38px !important;
+  height: 38px !important;
+  top: 16px !important;
+  right: 16px !important;
+}
+
+#viewDeep .deep-grid-6 .sat-ring svg {
+  width: 38px !important;
+  height: 38px !important;
+}
+
+#viewDeep .deep-grid-6 .sat-ring-txt {
+  font-size: 10.5px !important;
+  font-weight: 900 !important;
+}
+
+/* --- 4. EXERCÍCIOS (11 PÍLULAS EM GRADE 2×6 + BORDAS COLORIDAS) --- */
 #viewExercises .ex-blocks-strip:not(.collapsed) {
   flex: 1 1 auto;
   display: grid !important;
@@ -3838,6 +3908,8 @@
   min-height: 82px !important;
   padding: 14px 16px !important;
   border-radius: 14px !important;
+  border-width: 1.5px !important;
+  border-style: solid !important;
   display: flex !important;
   align-items: center !important;
   justify-content: flex-start !important;
@@ -3845,9 +3917,12 @@
   text-align: left !important;
 }
 
-/* 11ª pílula ocupa a largura inteira na última linha com altura proporcional */
 #viewExercises .ex-blocks-strip .blk-pill:last-child {
   grid-column: 1 / -1 !important;
+}
+
+#viewExercises .ex-blocks-strip .blk-pill.locked {
+  opacity: 0.85;
 }
 
 .blk-num-badge {
@@ -3888,7 +3963,50 @@
   font-weight: 600;
 }
 
-/* 4. CRONOGRAMA SEG–SÁB — 6 CARTÕES EM 2×3 PREENCHENDO 100% DA TELA */
+/* Bordas e fundos coloridos das pílulas 1 a 7 (8 a 11 já possuem cor própria) */
+#viewExercises .ex-blocks-strip .blk-pill[data-b="1"] {
+  background: linear-gradient(135deg, rgba(99, 102, 241, 0.08), var(--surface)) !important;
+  border-color: rgba(99, 102, 241, 0.55) !important;
+}
+#viewExercises .ex-blocks-strip .blk-pill[data-b="1"] .blk-title { color: #4f46e5; }
+
+#viewExercises .ex-blocks-strip .blk-pill[data-b="2"] {
+  background: linear-gradient(135deg, rgba(14, 165, 233, 0.08), var(--surface)) !important;
+  border-color: rgba(14, 165, 233, 0.55) !important;
+}
+#viewExercises .ex-blocks-strip .blk-pill[data-b="2"] .blk-title { color: #0284c7; }
+
+#viewExercises .ex-blocks-strip .blk-pill[data-b="3"] {
+  background: linear-gradient(135deg, rgba(20, 184, 166, 0.08), var(--surface)) !important;
+  border-color: rgba(20, 184, 166, 0.55) !important;
+}
+#viewExercises .ex-blocks-strip .blk-pill[data-b="3"] .blk-title { color: #0d9488; }
+
+#viewExercises .ex-blocks-strip .blk-pill[data-b="4"] {
+  background: linear-gradient(135deg, rgba(236, 72, 153, 0.08), var(--surface)) !important;
+  border-color: rgba(236, 72, 153, 0.55) !important;
+}
+#viewExercises .ex-blocks-strip .blk-pill[data-b="4"] .blk-title { color: #db2777; }
+
+#viewExercises .ex-blocks-strip .blk-pill[data-b="5"] {
+  background: linear-gradient(135deg, rgba(249, 115, 22, 0.08), var(--surface)) !important;
+  border-color: rgba(249, 115, 22, 0.55) !important;
+}
+#viewExercises .ex-blocks-strip .blk-pill[data-b="5"] .blk-title { color: #ea580c; }
+
+#viewExercises .ex-blocks-strip .blk-pill[data-b="6"] {
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.08), var(--surface)) !important;
+  border-color: rgba(16, 185, 129, 0.55) !important;
+}
+#viewExercises .ex-blocks-strip .blk-pill[data-b="6"] .blk-title { color: #059669; }
+
+#viewExercises .ex-blocks-strip .blk-pill[data-b="7"] {
+  background: linear-gradient(135deg, rgba(139, 92, 246, 0.08), var(--surface)) !important;
+  border-color: rgba(139, 92, 246, 0.55) !important;
+}
+#viewExercises .ex-blocks-strip .blk-pill[data-b="7"] .blk-title { color: #7c3aed; }
+
+/* --- 5. CRONOGRAMA SEG–SÁB (GRADE 2×3 + TIPOGRAFIA AMPLIADA) --- */
 #viewCrono .crono-body {
   flex: 1 1 auto;
   display: flex;
@@ -3909,23 +4027,10 @@
 #viewCrono .crono-grid-pairs .crono-card {
   height: 100% !important;
   display: flex !important;
-  align-items: flex-start !important;
-  padding: 18px !important;
-  border-radius: 16px !important;
-  gap: 12px;
-}
-
-@media (max-width: 480px) {
-  #viewCrono .crono-grid-pairs {
-    grid-template-columns: 1fr !important;
-    grid-template-rows: repeat(6, minmax(96px, 1fr)) !important;
-  }
-}
-/* ===== AJUSTE TIPOGRAFIA DO CRONOGRAMA (V6.0.4) ===== */
-#viewCrono .crono-grid-pairs .crono-card {
-  padding: 22px 24px !important;
-  gap: 16px !important;
   align-items: center !important;
+  padding: 22px 24px !important;
+  border-radius: 16px !important;
+  gap: 16px !important;
 }
 
 #viewCrono .crono-check {
@@ -3962,4 +4067,11 @@
   color: var(--text) !important;
   opacity: 0.85;
 }
-/* === FIM DO ARQUIVO cockpit_modulos.css (BERLINER ALLTAG V6.0.4) === */
+
+@media (max-width: 480px) {
+  #viewCrono .crono-grid-pairs {
+    grid-template-columns: 1fr !important;
+    grid-template-rows: repeat(6, minmax(96px, 1fr)) !important;
+  }
+}
+/* === FIM DO ARQUIVO cockpit_modulos.css (BERLINER ALLTAG V6.0.6) === */
